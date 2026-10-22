@@ -19,7 +19,6 @@ test("the compaction bar is the shared comet bar, with shimmerElapsedMs as its e
 test("default bar color follows terminal capability detection", () => {
 	try {
 		setCapabilities({ images: null, trueColor: true, hyperlinks: false });
-		resetCapabilitiesCache();
 		assert.match(renderCompactionBar(50), /\x1b\[38;2;/);
 	} finally {
 		setCapabilityOverrides({});
