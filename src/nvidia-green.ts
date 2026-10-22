@@ -1,6 +1,5 @@
-/** Provider-specific NVIDIA green border colorizer for Switchyard. */
+/** NVIDIA green border colorizer for model routers (switchyard and user-listed providers). */
 import {
-	isSwitchyardProvider,
 	mixRgb,
 	NVIDIA_GREEN_DARK_HEX,
 	NVIDIA_GREEN_HEX,
@@ -11,7 +10,7 @@ import {
 import type { BorderColorizer } from "./rainbow.js";
 import { detectColorMode, type ColorMode } from "./theme.js";
 
-export { isSwitchyardProvider, NVIDIA_GREEN_DARK_HEX, NVIDIA_GREEN_HEX };
+export { NVIDIA_GREEN_DARK_HEX, NVIDIA_GREEN_HEX };
 
 const GREEN_SHADE_COUNT = 256;
 const GREEN_BIAS = 0.65;

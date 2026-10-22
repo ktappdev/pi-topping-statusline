@@ -15,10 +15,19 @@ import type { Component, KeybindingsManager, TUI } from "@earendil-works/pi-tui"
 import { MenuComponent } from "@underactive/pi-topping-primitives/menu";
 import { SegmentContextBuilder } from "../context.ts";
 import { stripAnsi } from "../footer.ts";
-import { registerSettingsCommand } from "../settings-menu.ts";
-import { createSettingsState, DEFAULT_FEEDS, settingsPath } from "../settings.ts";
+import { buildSections, registerSettingsCommand, valuesToSettings } from "../settings-menu.ts";
+import { createSettingsState, DEFAULT_FEEDS, saveSettings, settingsPath } from "../settings.ts";
 
-const KEY = { up: "\x1b[A", down: "\x1b[B", right: "\x1b[C", space: " ", enter: "\r", escape: "\x1b" } as const;
+const KEY = {
+	up: "\x1b[A",
+	down: "\x1b[B",
+	right: "\x1b[C",
+	space: " ",
+	enter: "\r",
+	escape: "\x1b",
+	tab: "\t",
+	backspace: "\x7f",
+} as const;
 
 const theme = {
 	fg: (_color: string, text: string) => text,
@@ -33,8 +42,10 @@ type OverlayFactory = (tui: TUI, theme: Theme, keybindings: KeybindingsManager, 
 interface Host {
 	handler: CommandHandler;
 	ctx: ExtensionCommandContext;
-	/** The component the command mounted, once it has. */
+	/** The component the command mounted first. */
 	mounted: () => MenuComponent;
+	/** The most recently mounted component, including nested menus. */
+	top: () => MenuComponent;
 	overlayOptions: () => unknown;
 	notices: string[];
 	changes: () => number;
@@ -57,7 +68,7 @@ function host(): Host {
 	const handler = commands.get("topping-statusline-settings");
 	assert.ok(handler, "the command must be registered");
 
-	let mounted: Component | undefined;
+	const mounts: Component[] = [];
 	let overlayOptions: unknown;
 	const notices: string[] = [];
 	const tui = { terminal: { rows: 40, columns: 100 }, requestRender: () => {} } as unknown as TUI;
@@ -68,8 +79,8 @@ function host(): Host {
 			notify: (message: string) => notices.push(message),
 			custom: (factory: OverlayFactory, options: unknown) =>
 				new Promise(resolve => {
-					overlayOptions = options;
-					mounted = factory(tui, theme, {} as KeybindingsManager, resolve);
+					if (mounts.length === 0) overlayOptions = options;
+					mounts.push(factory(tui, theme, {} as KeybindingsManager, resolve));
 				}),
 		},
 	} as unknown as ExtensionCommandContext;
@@ -78,8 +89,14 @@ function host(): Host {
 		handler,
 		ctx,
 		mounted: () => {
-			assert.ok(mounted instanceof MenuComponent, "the command must mount the shared MenuComponent");
-			return mounted;
+			const component = mounts[0];
+			assert.ok(component instanceof MenuComponent, "the command must mount the shared MenuComponent");
+			return component;
+		},
+		top: () => {
+			const component = mounts.at(-1);
+			assert.ok(component instanceof MenuComponent, "the top overlay must be the shared MenuComponent");
+			return component;
 		},
 		overlayOptions: () => overlayOptions,
 		notices,
@@ -104,6 +121,32 @@ const plain = (menu: MenuComponent, width = 80) => menu.render(width).map(stripA
 const typeText = (menu: MenuComponent, text: string) => {
 	for (const ch of text) menu.handleInput(ch);
 };
+
+function moveTo(menu: MenuComponent, id: string): void {
+	const rows = menu.snapshot().rowCount;
+	for (let i = 0; i < rows; i++) {
+		if (menu.snapshot().cursorId === id) return;
+		menu.handleInput(KEY.down);
+	}
+	for (let i = 0; i < rows; i++) {
+		if (menu.snapshot().cursorId === id) return;
+		menu.handleInput(KEY.up);
+	}
+	assert.equal(menu.snapshot().cursorId, id, `menu cursor should reach ${id}`);
+}
+
+const flush = (): Promise<void> => new Promise(resolve => setImmediate(resolve));
+
+const OLD_GREEN_LABEL = ["NVIDIA-green when using", "Switchyard"].join(" ");
+const ANIMATION_LABEL = "Animate NVIDIA-green border";
+
+function openRouterEditor(h: Host) {
+	const run = h.handler("", h.ctx);
+	const parent = h.mounted();
+	moveTo(parent, "modelRouters");
+	parent.handleInput(KEY.enter);
+	return { run, parent, popup: h.top() };
+}
 
 test("the settings command mounts the shared menu; adding a feed and applying saves it", () =>
 	withTempAgentDir(async () => {
@@ -173,6 +216,163 @@ test("escape resolves the command without applying the edited draft", () =>
 			assert.deepEqual(h.settings(), {}, "cancelling leaves the loaded settings untouched");
 			assert.equal(existsSync(settingsPath()), false, "nothing is written on cancel");
 			assert.deepEqual(h.notices, []);
+		} finally {
+			h.dispose();
+		}
+	}));
+
+test("Model routers is immediately before the NVIDIA-green toggle and round-trips as user ids", () => {
+	const global = buildSections({ modelRouters: ["acme"] })[0];
+	assert.ok(global);
+	const routerIndex = global.items.findIndex(item => item.id === "modelRouters");
+	const greenIndex = global.items.findIndex(item => item.id === "nvidiaGreenBorder");
+	const router = global.items[routerIndex];
+	const green = global.items[greenIndex];
+	assert.equal(routerIndex + 1, greenIndex);
+	assert.deepEqual(router, { kind: "pick", id: "modelRouters", label: "Model routers", value: "switchyard, acme" });
+	assert.ok(green && green.kind === "toggle");
+	assert.equal(green.label, "NVIDIA-green border when using model routers");
+	assert.deepEqual(valuesToSettings({ modelRouters: "switchyard, acme" }).modelRouters, ["acme"]);
+});
+
+test("the settings frame labels the router list and keeps the animation row", () =>
+	withTempAgentDir(async () => {
+		const h = host();
+		try {
+			const run = h.handler("", h.ctx);
+			const menu = h.mounted();
+			const frame = plain(menu).join("\n");
+			const routerIndex = frame.search(/Model routers\s+switchyard ›/);
+			const greenIndex = frame.indexOf("NVIDIA-green border when using model routers");
+			assert.ok(routerIndex >= 0, "the router row shows switchyard as its value");
+			assert.ok(greenIndex > routerIndex, "the green toggle follows the router row");
+			assert.ok(!frame.includes(OLD_GREEN_LABEL), "the Switchyard-only green label is gone");
+			assert.ok(frame.includes(ANIMATION_LABEL), "the animation label is unchanged");
+			menu.handleInput(KEY.escape);
+			await run;
+		} finally {
+			h.dispose();
+		}
+	}));
+
+test("the router popup adds, edits, deletes and applies model routers", () =>
+	withTempAgentDir(async () => {
+		assert.equal(saveSettings({ modelRouters: ["openrouter"] }).ok, true);
+		const h = host();
+		try {
+			const { run, parent, popup } = openRouterEditor(h);
+			assert.notEqual(popup, parent);
+			assert.ok(parent.snapshot().busy.includes("modelRouters"));
+			assert.match(plain(popup).join("\n"), /switchyard\s+\(built in\)/);
+			assert.equal(popup.snapshot().cursorId, "router.0.name", "the disabled built-in row is skipped");
+
+			popup.handleInput(KEY.enter);
+			for (let i = 0; i < "openrouter".length; i++) popup.handleInput(KEY.backspace);
+			typeText(popup, "litellm");
+			popup.handleInput(KEY.enter);
+			assert.equal(popup.snapshot().values["router.0.name"], "litellm");
+
+			moveTo(popup, "router.add");
+			const rowCount = popup.snapshot().rowCount;
+			popup.handleInput(KEY.enter);
+			assert.equal(popup.snapshot().rowCount, rowCount + 2);
+			assert.equal(popup.snapshot().values["router.1.name"], "");
+			assert.equal(popup.snapshot().cursorId, "router.add");
+			popup.handleInput(KEY.enter);
+			assert.equal(popup.snapshot().rowCount, rowCount + 4);
+			assert.equal(popup.snapshot().values["router.1.name"], "", "the blank row survives the next add");
+			assert.equal(popup.snapshot().values["router.2.name"], "");
+			moveTo(popup, "router.2.name");
+			popup.handleInput(KEY.enter);
+			typeText(popup, "foo");
+			popup.handleInput(KEY.enter);
+			popup.handleInput(KEY.down);
+			assert.equal(popup.snapshot().cursorId, "router.2.remove");
+			popup.handleInput(KEY.enter);
+			assert.equal(popup.snapshot().values["router.1.name"], "", "the other blank row remains after a removal");
+			assert.equal(Object.hasOwn(popup.snapshot().values, "router.2.name"), false);
+
+			popup.handleInput(KEY.tab);
+			popup.handleInput(KEY.enter);
+			await flush();
+			assert.equal(parent.snapshot().values.modelRouters, "switchyard, litellm");
+			assert.deepEqual(parent.snapshot().busy, []);
+
+			moveTo(parent, "rainbowAnimation");
+			parent.handleInput(KEY.enter);
+			await run;
+			assert.deepEqual(h.settings().modelRouters, ["litellm"]);
+			assert.deepEqual(JSON.parse(readFileSync(settingsPath(), "utf8")).modelRouters, ["litellm"]);
+			assert.equal(h.changes(), 1);
+		} finally {
+			h.dispose();
+		}
+	}));
+
+test("the router popup refuses built-in ids, spaces, and case-insensitive duplicates", async () => {
+	const cases = [
+		{ initial: [], name: "Switchyard", error: "switchyard is built in", id: "router.0.name" },
+		{ initial: [], name: "a b", error: '"a b": provider ids have no spaces or commas', id: "router.0.name" },
+		{ initial: ["litellm"], name: "LiteLLM", error: "LiteLLM is already listed", id: "router.1.name" },
+	];
+	for (const scenario of cases) {
+		await withTempAgentDir(async () => {
+			if (scenario.initial.length > 0) assert.equal(saveSettings({ modelRouters: scenario.initial }).ok, true);
+			const h = host();
+			try {
+				const { run, parent, popup } = openRouterEditor(h);
+				const originalValue = parent.snapshot().values.modelRouters;
+				moveTo(popup, "router.add");
+				popup.handleInput(KEY.enter);
+				moveTo(popup, scenario.id);
+				popup.handleInput(KEY.enter);
+				typeText(popup, scenario.name);
+				popup.handleInput(KEY.enter);
+				popup.handleInput(KEY.tab);
+				popup.handleInput(KEY.enter);
+
+				const popupText = plain(popup).join("\n");
+				assert.equal(h.top(), popup, "validation keeps the popup open");
+				assert.match(popupText, /✗/, "the validation reason carries the ✗ marker");
+				assert.ok(popupText.includes(scenario.error), "the validation reason is visible");
+				assert.equal(parent.snapshot().values.modelRouters, originalValue);
+				assert.ok(parent.snapshot().busy.includes("modelRouters"));
+
+				popup.handleInput(KEY.escape);
+				await flush();
+				parent.handleInput(KEY.escape);
+				await run;
+			} finally {
+				h.dispose();
+			}
+		});
+	}
+});
+
+test("cancelling the router popup preserves the parent draft and applies nothing", () =>
+	withTempAgentDir(async () => {
+		const h = host();
+		try {
+			const { run, parent, popup } = openRouterEditor(h);
+			moveTo(popup, "router.add");
+			popup.handleInput(KEY.enter);
+			popup.handleInput(KEY.up);
+			popup.handleInput(KEY.up);
+			assert.equal(popup.snapshot().cursorId, "router.0.name");
+			popup.handleInput(KEY.enter);
+			typeText(popup, "litellm");
+			popup.handleInput(KEY.enter);
+			popup.handleInput(KEY.escape);
+			await flush();
+
+			assert.equal(parent.snapshot().values.modelRouters, "switchyard");
+			assert.deepEqual(parent.snapshot().busy, []);
+			parent.handleInput(KEY.down);
+			assert.equal(parent.snapshot().cursorId, "nvidiaGreenBorder", "the parent accepts input after the popup closes");
+			parent.handleInput(KEY.escape);
+			await run;
+			assert.equal(h.changes(), 0);
+			assert.equal(existsSync(settingsPath()), false, "cancelling never writes settings");
 		} finally {
 			h.dispose();
 		}

@@ -54,3 +54,21 @@ test("loadSettings ignores a corrupt or non-object file", () => {
 		assert.deepEqual(loadSettings(), {});
 	});
 });
+
+test("loadSettings sanitizes model router ids from settings.json", () => {
+	withAgentDir(() => {
+		mkdirSync(join(settingsPath(), ".."), { recursive: true });
+		writeFileSync(
+			settingsPath(),
+			JSON.stringify({ modelRouters: ["litellm", 3, "", "Switchyard", "LiteLLM", "a b", "x,y", " openrouter "] }),
+		);
+		assert.deepEqual(loadSettings().modelRouters, ["litellm", "openrouter"]);
+	});
+});
+
+test("saveSettings and loadSettings round-trip model routers", () => {
+	withAgentDir(() => {
+		assert.equal(saveSettings({ modelRouters: ["litellm"] }).ok, true);
+		assert.deepEqual(loadSettings().modelRouters, ["litellm"]);
+	});
+});

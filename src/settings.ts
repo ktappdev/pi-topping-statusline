@@ -5,6 +5,7 @@
  */
 import { createSettingsStore, sanitize, toppingSettingsPath, type SettingsWriteResult } from "@underactive/pi-topping-primitives/settings";
 import { clampCacheHitCells } from "./cache-hit.js";
+import { resolveModelRouters, sanitizeModelRouters } from "./model-routers.js";
 import { theme, type BorderStyle, type SymbolPreset } from "./theme.js";
 import type {
 	EffectiveStatusLineSettings,
@@ -90,6 +91,7 @@ function sanitizeSettings(parsed: unknown): StatusLineSettings {
 		settings.segments = segments;
 	}
 	if (raw.feeds !== undefined) settings.feeds = sanitizeFeeds(raw.feeds);
+	if (raw.modelRouters !== undefined) settings.modelRouters = sanitizeModelRouters(raw.modelRouters);
 	if (typeof raw.rainbowBorder === "boolean") settings.rainbowBorder = raw.rainbowBorder;
 	if (typeof raw.rainbowAnimation === "boolean") settings.rainbowAnimation = raw.rainbowAnimation;
 	if (typeof raw.nvidiaGreenBorder === "boolean") settings.nvidiaGreenBorder = raw.nvidiaGreenBorder;
@@ -165,6 +167,7 @@ export function resolveEffectiveSettings(settings: StatusLineSettings): Effectiv
 		rightSegments,
 		bottomLeftSegments,
 		bottomRightSegments,
+		modelRouters: resolveModelRouters(settings.modelRouters),
 		rainbowBorder: settings.rainbowBorder ?? true,
 		rainbowAnimation: settings.rainbowAnimation ?? true,
 		nvidiaGreenBorder: settings.nvidiaGreenBorder ?? true,

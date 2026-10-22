@@ -78,9 +78,11 @@ export interface StatusLineSettings {
 	rainbowBorder?: boolean;
 	/** Animate the rainbow border when it is visible. */
 	rainbowAnimation?: boolean;
-	/** NVIDIA-green gradient border while the model provider is Switchyard. */
+	/** Provider ids, besides the built-in switchyard, that count as model routers. */
+	modelRouters?: string[];
+	/** NVIDIA-green gradient border while the model provider is a model router. */
 	nvidiaGreenBorder?: boolean;
-	/** Animate the Switchyard green border when it is visible. */
+	/** Animate the NVIDIA-green border when it is visible. */
 	nvidiaGreenAnimation?: boolean;
 	/** Render pi's status spinners in the top bar instead of their own row. */
 	embedWorkingStatus?: boolean;
@@ -123,6 +125,8 @@ export interface EffectiveStatusLineSettings {
 	segmentOptions: StatusLineSegmentOptions;
 	rainbowBorder: boolean;
 	rainbowAnimation: boolean;
+	/** Resolved model routers, switchyard first. */
+	modelRouters: readonly string[];
 	nvidiaGreenBorder: boolean;
 	nvidiaGreenAnimation: boolean;
 	embedWorkingStatus: boolean;

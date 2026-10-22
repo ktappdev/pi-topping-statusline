@@ -16,7 +16,15 @@ import { CACHE_HIT_MAX_CELLS, CACHE_HIT_MIN_CELLS, clampCacheHitCells, stripCach
 import { compactionPreviewView } from "./compaction-embed.js";
 import type { SegmentContextBuilder } from "./context.js";
 import { buildStatusLine } from "./layout.js";
-import { NvidiaGreenBorder, isSwitchyardProvider } from "./nvidia-green.js";
+import {
+	BUILTIN_MODEL_ROUTER,
+	formatModelRouters,
+	isModelRouterProvider,
+	modelRouterError,
+	parseModelRouters,
+	sanitizeModelRouters,
+} from "./model-routers.js";
+import { NvidiaGreenBorder } from "./nvidia-green.js";
 import { RAINBOW_CYCLE_MS, RAINBOW_FRAME_MS, RainbowBorder } from "./rainbow.js";
 import {
 	applySettings,
@@ -96,6 +104,15 @@ const removeFeedId = (key: number) => `${FEED_PREFIX}.${key}.remove`;
 const FEED_ROW_RE = new RegExp(`^${FEED_PREFIX}\\.(\\d+)\\.`);
 const REMOVE_FEED_RE = new RegExp(`^${FEED_PREFIX}\\.(\\d+)\\.remove$`);
 
+const MODEL_ROUTERS_ID = "modelRouters";
+const ROUTER_PREFIX = "router";
+const routerNameId = (key: number) => `${ROUTER_PREFIX}.${key}.name`;
+const removeRouterId = (key: number) => `${ROUTER_PREFIX}.${key}.remove`;
+const ADD_ROUTER_ID = `${ROUTER_PREFIX}.add`;
+const BUILTIN_ROUTER_ID = `${ROUTER_PREFIX}.builtin`;
+const ROUTER_ROW_RE = new RegExp(`^${ROUTER_PREFIX}\\.(\\d+)\\.name$`);
+const REMOVE_ROUTER_RE = new RegExp(`^${ROUTER_PREFIX}\\.(\\d+)\\.remove$`);
+
 interface FeedPair {
 	key: number;
 	feed: StatusLineFeed;
@@ -147,6 +164,94 @@ function feedsFromValues(values: Record<string, MenuValue>): StatusLineFeed[] {
 	return feedPairsFromValues(values).map(({ feed }) => feed);
 }
 
+interface RouterPair {
+	key: number;
+	name: string;
+}
+
+function routerSection(pairs: readonly RouterPair[]): MenuSection {
+	const items: MenuItem[] = [
+		{ kind: "action", id: BUILTIN_ROUTER_ID, label: BUILTIN_MODEL_ROUTER, disabled: true, disabledReason: "built in" },
+	];
+	pairs.forEach(({ key, name }, index) => {
+		const n = index + 1;
+		items.push(
+			{
+				kind: "text",
+				id: routerNameId(key),
+				label: `${n}. provider`,
+				value: name,
+				placeholder: "provider id",
+				hint: "The provider id the Provider segment shows. Leave it empty to drop this row.",
+			},
+			{ kind: "action", id: removeRouterId(key), label: `${n}. remove this router`, hint: "Delete this router from the list." },
+		);
+	});
+	items.push({
+		kind: "action",
+		id: ADD_ROUTER_ID,
+		label: "+ add router",
+		hint: "Adds an empty row above. Move up to it and press ⏎ to type a provider id.",
+	});
+	return { title: "Model routers", items };
+}
+
+/** Read router rows by stable id, keeping blanks until Done so another add gets a fresh key. */
+function routerPairsFromValues(values: Record<string, MenuValue>): RouterPair[] {
+	const keys = new Set<number>();
+	for (const id of Object.keys(values)) {
+		const match = ROUTER_ROW_RE.exec(id);
+		if (match) keys.add(Number(match[1]));
+	}
+	return [...keys]
+		.sort((a, b) => a - b)
+		.map(key => ({ key, name: String(values[routerNameId(key)] ?? "") }));
+}
+
+function routerListError(pairs: readonly RouterPair[]): string | undefined {
+	const kept: string[] = [];
+	for (const { name } of pairs) {
+		if (!name.trim()) continue;
+		const error = modelRouterError(name, kept);
+		if (error) return error;
+		kept.push(name.trim());
+	}
+	return undefined;
+}
+
+async function editModelRouters(
+	ctx: ExtensionCommandContext,
+	routers: readonly string[],
+): Promise<string[] | undefined> {
+	const result = await showMenu<Record<string, MenuValue>>(ctx, {
+		title: "Model routers",
+		sections: [routerSection(routers.map((name, key) => ({ key, name })))],
+		buttons: [
+			{ id: "done", label: "Done", applies: true, primary: true, hint: "Keep this list. It saves when you apply the settings menu." },
+			{ id: "cancel", label: "Cancel", closeOnAction: true, hint: "Discard these edits." },
+		],
+		hints: ["↑↓ move", "⏎ edit/run", "⇥ buttons", "esc cancel"],
+		layout: { width: "60%", maxHeight: "70%" },
+		validate: values => {
+			const reason = routerListError(routerPairsFromValues(values));
+			return reason === undefined ? undefined : `✗ ${reason}`;
+		},
+		onAction: (id, values) => {
+			const pairs = routerPairsFromValues(values);
+			if (id === ADD_ROUTER_ID) {
+				const key = Math.max(-1, ...pairs.map(pair => pair.key)) + 1;
+				return [routerSection([...pairs, { key, name: "" }])];
+			}
+			const match = REMOVE_ROUTER_RE.exec(id);
+			if (!match) return;
+			const removedKey = Number(match[1]);
+			return [routerSection(pairs.filter(pair => pair.key !== removedKey))];
+		},
+	});
+	if (!result.applied) return undefined;
+	return sanitizeModelRouters(routerPairsFromValues(result.values).map(pair => pair.name));
+}
+
 export function buildSections(settings: StatusLineSettings): MenuSection[] {
 	const seg = { ...DEFAULT_SEGMENTS, ...settings.segments };
 	const global: MenuSection = {
@@ -181,15 +286,21 @@ export function buildSections(settings: StatusLineSettings): MenuSection[] {
 				value: settings.rainbowAnimation ?? true,
 			},
 			{
+				kind: "pick",
+				id: MODEL_ROUTERS_ID,
+				label: "Model routers",
+				value: formatModelRouters(settings.modelRouters),
+			},
+			{
 				kind: "toggle",
 				id: "nvidiaGreenBorder",
-				label: "NVIDIA-green when using Switchyard",
+				label: "NVIDIA-green border when using model routers",
 				value: settings.nvidiaGreenBorder ?? true,
 			},
 			{
 				kind: "toggle",
 				id: "nvidiaGreenAnimation",
-				label: "Animate Switchyard green border",
+				label: "Animate NVIDIA-green border",
 				value: settings.nvidiaGreenAnimation ?? true,
 			},
 			{
@@ -242,6 +353,7 @@ export function valuesToSettings(values: Record<string, MenuValue>): StatusLineS
 		borderStyle: BORDER_STYLES.includes(borderStyle) ? borderStyle : "rounded",
 		segments,
 		feeds: sanitizeFeeds(feedsFromValues(values)),
+		modelRouters: parseModelRouters(String(values[MODEL_ROUTERS_ID] ?? "")),
 		rainbowBorder: values.rainbowBorder === true,
 		rainbowAnimation: values.rainbowAnimation === true,
 		nvidiaGreenBorder: values.nvidiaGreenBorder === true,
@@ -318,7 +430,7 @@ class StatusLinePreview implements PreviewSlot<Record<string, MenuValue>> {
 				feeds: effective.segmentOptions.feeds.map(f => f.customType),
 			};
 			const base = this.#builder.build(barWidth, effective.segmentOptions, include, CANNED_HINT);
-			const greenOn = effective.nvidiaGreenBorder && isSwitchyardProvider(base.model?.provider);
+			const greenOn = effective.nvidiaGreenBorder && isModelRouterProvider(base.model?.provider, effective.modelRouters);
 			const rainbowOn = !greenOn && effective.rainbowBorder;
 			const animationOn = greenOn ? effective.nvidiaGreenAnimation : rainbowOn && effective.rainbowAnimation;
 			const phase = animationOn ? (elapsedMs * 360) / RAINBOW_CYCLE_MS : 0;
@@ -409,7 +521,7 @@ export function registerSettingsCommand(
 	onChange: () => void,
 ): void {
 	pi.registerCommand("topping-statusline-settings", {
-		description: "Configure transparent segments, statusline segments, separator, symbols, border style, feeds, rainbow border animation, the Switchyard NVIDIA-green border, the embedded status spinners, and the embedded compaction progress",
+		description: "Configure transparent segments, statusline segments, separator, symbols, border style, feeds, rainbow border animation, the model routers and their NVIDIA-green border, the embedded status spinners, and the embedded compaction progress",
 		handler: async (_args, ctx: ExtensionCommandContext) => {
 			if (ctx.mode !== "tui") {
 				ctx.ui.notify("/topping-statusline-settings requires TUI mode", "error");
@@ -420,6 +532,12 @@ export function registerSettingsCommand(
 				sections: buildSections(state.settings),
 				hints: ["↑↓ move", "←→ cycle", "␣ toggle", "⏎ apply/edit", "esc cancel"],
 				preview: new StatusLinePreview(builder, ctx.ui.theme),
+				// The router editor opens over the still-mounted menu, which ignores keys until it settles.
+				onPick: async (id, values) => {
+					if (id !== MODEL_ROUTERS_ID) return undefined;
+					const edited = await editModelRouters(ctx, parseModelRouters(String(values[MODEL_ROUTERS_ID] ?? "")));
+					return edited === undefined ? undefined : formatModelRouters(edited);
+				},
 				onAction: (id, values) => {
 					const pairs = feedPairsFromValues(values);
 					let nextPairs: FeedPair[];

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add the **Model routers** settings row and popup for adding, editing, and deleting provider ids; `switchyard` remains built in and cannot be edited. User-defined routers are saved in the `modelRouters` setting.
+
+### Changed
+
+- Rename **NVIDIA-green when using Switchyard** to **NVIDIA-green border when using model routers** and apply the green border to any listed router.
+- Existing `settings.json` files continue to load unchanged; `switchyard` remains the effective default when no user routers are saved.
+
 ## [0.3.0]
 
 ### Removed

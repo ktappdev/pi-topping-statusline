@@ -39,7 +39,8 @@ import {
 	stripRedundantStats,
 } from "./src/footer.js";
 import { buildStatusLine } from "./src/layout.js";
-import { NvidiaGreenBorder, isSwitchyardProvider } from "./src/nvidia-green.js";
+import { isModelRouterProvider } from "./src/model-routers.js";
+import { NvidiaGreenBorder } from "./src/nvidia-green.js";
 import { RAINBOW_DEG_PER_FRAME, RAINBOW_FRAME_MS, RainbowBorder, type BorderColorizer } from "./src/rainbow.js";
 import { registerSettingsCommand } from "./src/settings-menu.js";
 import { bottomRightSegments, COMPACTION_STAND_INS, createSettingsState, topLeftSegments } from "./src/settings.js";
@@ -122,7 +123,9 @@ export default function (pi: ExtensionAPI) {
 	const rainbowActive = (): boolean =>
 		state.effective.rainbowBorder && activeCtx !== undefined && pi.getThinkingLevel() === "max";
 	const greenActive = (): boolean =>
-		state.effective.nvidiaGreenBorder && activeCtx !== undefined && isSwitchyardProvider(activeCtx.model?.provider);
+		state.effective.nvidiaGreenBorder &&
+		activeCtx !== undefined &&
+		isModelRouterProvider(activeCtx.model?.provider, state.effective.modelRouters);
 	const borderColorizer = (): BorderColorizer | undefined => (greenActive() ? green : rainbowActive() ? rainbow : undefined);
 	const borderAnimationActive = (): boolean => {
 		if (greenActive()) return state.effective.nvidiaGreenAnimation;

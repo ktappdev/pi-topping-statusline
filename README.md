@@ -45,8 +45,9 @@ and apply live.
 ║    Border style                                   ‹ rounded ›  ║
 ║    [■] Rainbow border on max thinking                      ON  ║
 ║    [■] Animate rainbow border                              ON  ║
-║    [■] NVIDIA-green when using Switchyard                  ON  ║
-║    [■] Animate Switchyard green border                     ON  ║
+║    Model routers                                 switchyard ›  ║
+║    [■] NVIDIA-green border when using model routers        ON  ║
+║    [■] Animate NVIDIA-green border                         ON  ║
 ║    [ ] Embed status spinners                               OFF ║
 ║    [■] Embed compaction progress                           ON  ║
 ║                                                                ║
@@ -73,18 +74,18 @@ and apply live.
 ║    + add feed                                                  ║
 ║                                                                ║
 ║  ↑↓ move  ←→ cycle  ␣ toggle  ⏎ apply/edit  esc cancel         ║
-╚════════════════════════════════════════════════════════[ 1/35 ]╝
+╚════════════════════════════════════════════════════════[ 1/36 ]╝
 ```
 
 | Section | Settings |
 | --- | --- |
-| Global | Transparent Segments · Separator (`powerline` `powerline-thin` `slash` `pipe` `ascii`) · Symbols (`nerdfont` `unicode` `ascii` — stored in settings.json as `nerd`/`unicode`/`ascii`) · Border style (`rounded` `heavy` `double` `single`) · Rainbow border on max thinking · Animate rainbow border · NVIDIA-green when using Switchyard · Animate Switchyard green border · Embed status spinners · Embed compaction progress |
+| Global | Transparent Segments · Separator (`powerline` `powerline-thin` `slash` `pipe` `ascii`) · Symbols (`nerdfont` `unicode` `ascii` — stored in settings.json as `nerd`/`unicode`/`ascii`) · Border style (`rounded` `heavy` `double` `single`) · Rainbow border on max thinking · Animate rainbow border · Model routers (`switchyard` plus your own provider ids) · NVIDIA-green border when using model routers · Animate NVIDIA-green border · Embed status spinners · Embed compaction progress |
 | Top Left Segment Group | Pi symbol · Model · Provider · Thinking level · Path · Git · PR |
 | Top Right Segment Group | Token rate · Session name |
 | Bottom Right Segment Group | Feeds · Token rate · Pi stats · Cache hit bar · CH bar segments (`3`–`10`) · Context bar · Context stats |
 | Bottom Left Segment Group | Scroll hint · Feeds · Token rate |
 | Feeds | One subscription per row: type · field · prefix · format, plus add/remove |
-| Defaults | Transparent on · Separator `powerline-thin` · Symbols `nerdfont` · Border style `rounded` · Rainbow border on · Animate rainbow border on · NVIDIA-green when using Switchyard on · Animate Switchyard green border on · Embed status spinners off · Embed compaction progress on · CH bar segments `4` |
+| Defaults | Transparent on · Separator `powerline-thin` · Symbols `nerdfont` · Border style `rounded` · Rainbow border on · Animate rainbow border on · Model routers `switchyard` · NVIDIA-green border when using model routers on · Animate NVIDIA-green border on · Embed status spinners off · Embed compaction progress on · CH bar segments `4` |
 
 **Cache hit bar** renders a logarithmic graph and its `CH` percentage as a separate bottom-right segment. **CH bar segments** sets its length, from 3 to 10 (default 4). Only a 0% hit rate leaves it empty; any hit fills the first cell, the second fills at 50% and the last at 99.2%, and the cells between are spaced evenly on a log scale of the miss rate, so every length keeps its resolution near 100%. At five segments the cells fill at above 0%, 50%, 87.5%, 96.9% and 99.2%, each quartering the remaining miss rate. The filled cells share one color picked from the hit rate at any length: red below 50%, orange below 87.5%, yellow below 96.9%, then a subdued green. When the Cache hit bar is enabled, the repeated `CH` field is removed from Pi stats; the configured separator sits between Pi stats, the cache-hit segment, and the context graph.
 
@@ -96,13 +97,20 @@ the rainbow at a fixed color phase without its repaint timer; the settings previ
 phase too. Any other thinking level keeps the normal theme border color. Disable animation over
 slow SSH links or in terminals with expensive redraws while retaining the rainbow border.
 
-When the active model provider is `switchyard` and **NVIDIA-green when using Switchyard** is on (the
-default), the border uses an NVIDIA-green gradient from `#84c51a` to `#0b3d20`. **Animate Switchyard
-green border** is also on by default, so it sweeps around the box on the same ~14s cycle as the
-max-thinking rainbow, independently of **Animate rainbow border**. Turn the animation setting off to
-keep the green gradient at a fixed color phase without its repaint timer. When enabled, green takes
-precedence over the max-thinking rainbow and ignores thinking level; turn the NVIDIA-green setting off
-to restore the normal theme or rainbow border.
+When the active model provider is any listed model router and **NVIDIA-green border when using
+model routers** is on (the default), the border uses an NVIDIA-green gradient from `#84c51a` to `#0b3d20`.
+`switchyard` is always listed and can't be edited. Press ⏎ on **Model routers** to open its popup.
+**+ add router** adds an empty row; move up to it and press ⏎ to type a provider id. Press ⏎ on a
+router row to edit it, or on **remove this router** to delete it. Names can't contain spaces or
+commas, can't repeat, and can't be `switchyard`. **Done** returns to the settings menu; the list is
+saved when that menu is applied. User-defined ids are stored as `"modelRouters": ["openrouter"]`,
+with `switchyard` implied.
+
+**Animate NVIDIA-green border** is also on by default, so it sweeps around the box on the same
+~14s cycle as the max-thinking rainbow, independently of **Animate rainbow border**. Turn the
+animation setting off to keep the green gradient at a fixed color phase without its repaint timer.
+When enabled, green takes precedence over the max-thinking rainbow and ignores thinking level; turn
+the NVIDIA-green setting off to restore the normal theme or rainbow border.
 
 **Embed status spinners** (off by default) moves pi's status indicators out of their own row
 and into the top-left group, right after the Pi symbol and its chevron. On pi 0.86 and later
