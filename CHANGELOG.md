@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Depend on `@underactive/pi-topping-primitives` `^0.11.0`; thinking-level labels now come from `./glyphs` `THINKING_LEVEL_LABELS`. Rendered output is unchanged.
 - Rename **NVIDIA-green when using Switchyard** to **NVIDIA-green border when using model routers** and apply the green border to any listed router. The setting keeps its `nvidiaGreenBorder` key, so existing `settings.json` files load unchanged, and with no `modelRouters` saved only `switchyard` turns the border green, as before.
 
 ## [0.3.0]
