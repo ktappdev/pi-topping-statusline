@@ -17,7 +17,14 @@ import {
 	parseHex,
 	xterm256ToRgb,
 } from "@underactive/pi-topping-primitives/color";
-import { ASCII_BOX, BOX_STYLES, type BoxGlyphs, type BoxStyle } from "@underactive/pi-topping-primitives/glyphs";
+import {
+	ASCII_BOX,
+	BOX_STYLES,
+	THINKING_LEVEL_LABELS,
+	type BoxGlyphs,
+	type BoxStyle,
+	type GradedThinkingLevel,
+} from "@underactive/pi-topping-primitives/glyphs";
 
 export type { BoxGlyphs };
 
@@ -48,14 +55,7 @@ export interface StatusSymbols {
 		branch: string;
 		pr: string;
 	};
-	thinking: {
-		minimal: string;
-		low: string;
-		medium: string;
-		high: string;
-		xhigh: string;
-		max: string;
-	};
+	thinking: Readonly<Record<GradedThinkingLevel, string>>;
 }
 
 const UNICODE_SYMBOLS: StatusSymbols = {
@@ -81,14 +81,7 @@ const UNICODE_SYMBOLS: StatusSymbols = {
 		branch: "⑂",
 		pr: "⤴",
 	},
-	thinking: {
-		minimal: "○ min",
-		low: "◔ low",
-		medium: "◑ med",
-		high: "◒ high",
-		xhigh: "◕ xhigh",
-		max: "◉ max",
-	},
+	thinking: THINKING_LEVEL_LABELS.unicode,
 };
 
 const NERD_SYMBOLS: StatusSymbols = {
@@ -114,14 +107,7 @@ const NERD_SYMBOLS: StatusSymbols = {
 		branch: "\uf126",
 		pr: "\uea64",
 	},
-	thinking: {
-		minimal: "\u{f0a9e} min",
-		low: "\u{f0a9f} low",
-		medium: "\u{f0aa1} med",
-		high: "\u{f0aa3} high",
-		xhigh: "\u{f0aa5} xhigh",
-		max: "\u{f06d} max",
-	},
+	thinking: THINKING_LEVEL_LABELS.nerd,
 };
 
 const ASCII_SYMBOLS: StatusSymbols = {
@@ -147,14 +133,7 @@ const ASCII_SYMBOLS: StatusSymbols = {
 		branch: "@",
 		pr: "PR",
 	},
-	thinking: {
-		minimal: "[min]",
-		low: "[low]",
-		medium: "[med]",
-		high: "[high]",
-		xhigh: "[xhigh]",
-		max: "[max]",
-	},
+	thinking: THINKING_LEVEL_LABELS.ascii,
 };
 
 const SYMBOL_PRESETS: Record<SymbolPreset, StatusSymbols> = {
