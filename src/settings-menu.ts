@@ -11,6 +11,7 @@ import {
 	type MenuValue,
 	type PreviewSlot,
 } from "@underactive/pi-topping-primitives/menu";
+import { sanitizedText } from "@underactive/pi-topping-primitives/text";
 import { makeBoxPainters, renderBoxRow } from "./box.js";
 import { CACHE_HIT_MAX_CELLS, CACHE_HIT_MIN_CELLS, clampCacheHitCells, stripCacheHitStat } from "./cache-hit.js";
 import { compactionPreviewView } from "./compaction-embed.js";
@@ -136,15 +137,20 @@ function feedSection(pairs: readonly FeedPair[]): MenuSection {
 	return { title: "Feeds", items };
 }
 
-/** Read the feed rows back out of the menu's flat value map, keyed by their stable id. */
-function feedPairsFromValues(values: Record<string, MenuValue>): FeedPair[] {
+function rowKeys(values: Record<string, MenuValue>, rowRe: RegExp): number[] {
 	const keys = new Set<number>();
 	for (const id of Object.keys(values)) {
-		const match = FEED_ROW_RE.exec(id);
+		const match = rowRe.exec(id);
 		if (match) keys.add(Number(match[1]));
 	}
-	return [...keys]
-		.sort((a, b) => a - b)
+	return [...keys].sort((a, b) => a - b);
+}
+
+const nextRowKey = (pairs: readonly { key: number }[]): number => Math.max(-1, ...pairs.map(pair => pair.key)) + 1;
+
+/** Read the feed rows back out of the menu's flat value map, keyed by their stable id. */
+function feedPairsFromValues(values: Record<string, MenuValue>): FeedPair[] {
+	return rowKeys(values, FEED_ROW_RE)
 		.map((key): FeedPair => {
 			const rawFormat = String(values[feedKey(key, "format")] ?? "text");
 			return {
@@ -198,23 +204,18 @@ function routerSection(pairs: readonly RouterPair[]): MenuSection {
 
 /** Read router rows by stable id, keeping blanks until Done so another add gets a fresh key. */
 function routerPairsFromValues(values: Record<string, MenuValue>): RouterPair[] {
-	const keys = new Set<number>();
-	for (const id of Object.keys(values)) {
-		const match = ROUTER_ROW_RE.exec(id);
-		if (match) keys.add(Number(match[1]));
-	}
-	return [...keys]
-		.sort((a, b) => a - b)
+	return rowKeys(values, ROUTER_ROW_RE)
 		.map(key => ({ key, name: String(values[routerNameId(key)] ?? "") }));
 }
 
 function routerListError(pairs: readonly RouterPair[]): string | undefined {
 	const kept: string[] = [];
-	for (const { name } of pairs) {
-		if (!name.trim()) continue;
+	for (const pair of pairs) {
+		const name = sanitizedText(pair.name);
+		if (!name) continue;
 		const error = modelRouterError(name, kept);
 		if (error) return error;
-		kept.push(name.trim());
+		kept.push(name);
 	}
 	return undefined;
 }
@@ -239,7 +240,7 @@ async function editModelRouters(
 		onAction: (id, values) => {
 			const pairs = routerPairsFromValues(values);
 			if (id === ADD_ROUTER_ID) {
-				const key = Math.max(-1, ...pairs.map(pair => pair.key)) + 1;
+				const key = nextRowKey(pairs);
 				return [routerSection([...pairs, { key, name: "" }])];
 			}
 			const match = REMOVE_ROUTER_RE.exec(id);
@@ -437,8 +438,8 @@ class StatusLinePreview implements PreviewSlot<Record<string, MenuValue>> {
 			const contextWindow = base.contextWindow || CANNED_WINDOW;
 			const ctx: SegmentContext = {
 				...base,
-				// The preview demos the rainbow whenever the toggle is on,
-				// regardless of the live session's thinking level.
+				// The preview demos the rainbow whenever the toggle is on and the green border
+				// is not taking precedence, regardless of the live session's thinking level.
 				thinkingLevel: rainbowOn ? "max" : base.thinkingLevel,
 				git: {
 					branch: base.git.branch ?? CANNED_GIT.branch,
@@ -542,7 +543,7 @@ export function registerSettingsCommand(
 					const pairs = feedPairsFromValues(values);
 					let nextPairs: FeedPair[];
 					if (id === ADD_FEED_ID) {
-						const key = Math.max(-1, ...pairs.map(p => p.key)) + 1;
+						const key = nextRowKey(pairs);
 						nextPairs = [...pairs, { key, feed: { customType: "", field: "", prefix: "", format: "currency" } }];
 					} else {
 						const match = REMOVE_FEED_RE.exec(id);

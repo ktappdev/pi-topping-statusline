@@ -312,8 +312,8 @@ test("the router popup adds, edits, deletes and applies model routers", () =>
 test("the router popup refuses built-in ids, spaces, and case-insensitive duplicates", async () => {
 	const cases = [
 		{ initial: [], name: "Switchyard", error: "switchyard is built in", id: "router.0.name" },
-		{ initial: [], name: "a b", error: '"a b": provider ids have no spaces or commas', id: "router.0.name" },
-		{ initial: ["litellm"], name: "LiteLLM", error: "LiteLLM is already listed", id: "router.1.name" },
+		{ initial: [], name: "a b", error: "\"a b\": a provider id can't contain spaces or commas", id: "router.0.name" },
+		{ initial: ["litellm"], name: "LiteLLM", error: '"LiteLLM" is already listed', id: "router.1.name" },
 	];
 	for (const scenario of cases) {
 		await withTempAgentDir(async () => {

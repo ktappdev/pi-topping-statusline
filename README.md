@@ -39,7 +39,7 @@ and apply live.
 ║ ╰── ↑ 3 more ── ↑ 12.4K ↓ 3.1K R 148K W 12K 92.3% $0.42 42%──╯ ║
 ║                                                                ║
 ╟─ Global ───────────────────────────────────────────────────────╢
-║  > [■] Transparent Segments                                ON  ║
+║  ❯ [■] Transparent Segments                                ON  ║
 ║    Separator                               ‹ powerline-thin ›  ║
 ║    Symbols                                       ‹ nerdfont ›  ║
 ║    Border style                                   ‹ rounded ›  ║
@@ -66,7 +66,7 @@ and apply live.
 ║  … Bottom Right / Bottom Left groups — 10 more rows            ║
 ║                                                                ║
 ╟─ Feeds ────────────────────────────────────────────────────────╢
-║    1. type         my-extension/savings                         ║
+║    1. type         my-extension/savings                        ║
 ║    1. field        savedUsd                                    ║
 ║    1. prefix       CS                                          ║
 ║    1. format                                     ‹ currency ›  ║
@@ -97,20 +97,25 @@ the rainbow at a fixed color phase without its repaint timer; the settings previ
 phase too. Any other thinking level keeps the normal theme border color. Disable animation over
 slow SSH links or in terminals with expensive redraws while retaining the rainbow border.
 
-When the active model provider is any listed model router and **NVIDIA-green border when using
-model routers** is on (the default), the border uses an NVIDIA-green gradient from `#84c51a` to `#0b3d20`.
-`switchyard` is always listed and can't be edited. Press ⏎ on **Model routers** to open its popup.
-**+ add router** adds an empty row; move up to it and press ⏎ to type a provider id. Press ⏎ on a
-router row to edit it, or on **remove this router** to delete it. Names can't contain spaces or
-commas, can't repeat, and can't be `switchyard`. **Done** returns to the settings menu; the list is
-saved when that menu is applied. User-defined ids are stored as `"modelRouters": ["openrouter"]`,
-with `switchyard` implied.
+When the active model's provider is one of the **Model routers** and **NVIDIA-green border when
+using model routers** is on (the default), the border uses an NVIDIA-green gradient from `#84c51a` to
+`#0b3d20`. Green takes precedence over the max-thinking rainbow and ignores thinking level; turn
+this setting off to restore the normal theme or rainbow border. **Animate NVIDIA-green border** (on
+by default) sweeps the gradient around the box on the same ~14s cycle as the max-thinking rainbow,
+independently of **Animate rainbow border**; turn it off to keep the gradient at a fixed color phase
+without its repaint timer.
 
-**Animate NVIDIA-green border** is also on by default, so it sweeps around the box on the same
-~14s cycle as the max-thinking rainbow, independently of **Animate rainbow border**. Turn the
-animation setting off to keep the green gradient at a fixed color phase without its repaint timer.
-When enabled, green takes precedence over the max-thinking rainbow and ignores thinking level; turn
-the NVIDIA-green setting off to restore the normal theme or rainbow border.
+**Model routers** lists the providers that count — services that route requests to other providers'
+models. `switchyard` is built in and can't be edited or removed. To add one, turn on **Provider** in
+the Top Left Segment Group to see the id pi reports for the active model, then press ⏎ on
+**Model routers** to open its popup. **+ add router** adds an empty row above it; move up to that row,
+press ⏎, type a provider id, and press ⏎ again. Edit an existing `N. provider` row the same way, or
+press ⏎ on **remove this router** to delete it. Ids can't contain spaces or commas, can't repeat
+(ignoring case), and can't be `switchyard`; **Done** (⇥ to reach the buttons) refuses an invalid list
+and shows why. **Done** returns to the settings menu, and the list is saved when that menu is applied;
+**Cancel** or Esc discards the popup's edits. User-defined ids are stored as `"modelRouters":
+["openrouter"]`, with `switchyard` implied; invalid or repeated entries in a hand-edited file are
+dropped on load.
 
 **Embed status spinners** (off by default) moves pi's status indicators out of their own row
 and into the top-left group, right after the Pi symbol and its chevron. On pi 0.86 and later

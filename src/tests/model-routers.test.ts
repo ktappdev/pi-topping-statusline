@@ -34,9 +34,9 @@ test("isModelRouterProvider matches ids ignoring surrounding whitespace and case
 
 test("modelRouterError explains each invalid router name", () => {
 	assert.equal(modelRouterError("  ", []), "A model router needs a provider id");
-	assert.equal(modelRouterError("a b", []), '"a b": provider ids have no spaces or commas');
+	assert.equal(modelRouterError("a b", []), "\"a b\": a provider id can't contain spaces or commas");
 	assert.equal(modelRouterError("Switchyard", []), "switchyard is built in");
-	assert.equal(modelRouterError("LiteLLM", ["litellm"]), "LiteLLM is already listed");
+	assert.equal(modelRouterError("LiteLLM", ["litellm"]), '"LiteLLM" is already listed');
 	assert.equal(modelRouterError("litellm", []), undefined);
 });
 

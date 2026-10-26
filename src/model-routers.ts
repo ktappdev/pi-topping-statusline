@@ -11,9 +11,9 @@ const sameId = (a: string, b: string): boolean => a.trim().toLowerCase() === b.t
 export function modelRouterError(name: string, others: readonly string[]): string | undefined {
 	const id = name.trim();
 	if (!id) return "A model router needs a provider id";
-	if (/[\s,]/.test(id)) return `"${id}": provider ids have no spaces or commas`;
+	if (/[\s,]/.test(id)) return `"${id}": a provider id can't contain spaces or commas`;
 	if (sameId(id, BUILTIN_MODEL_ROUTER)) return `${BUILTIN_MODEL_ROUTER} is built in`;
-	if (others.some(other => sameId(other, id))) return `${id} is already listed`;
+	if (others.some(other => sameId(other, id))) return `"${id}" is already listed`;
 	return undefined;
 }
 
@@ -30,15 +30,16 @@ export function sanitizeModelRouters(raw: unknown): string[] {
 
 /** The full list a frame matches against: switchyard first, then the user's. */
 export function resolveModelRouters(user: readonly string[] | undefined): string[] {
-	return [BUILTIN_MODEL_ROUTER, ...sanitizeModelRouters(user ?? [])];
+	return [BUILTIN_MODEL_ROUTER, ...sanitizeModelRouters(user)];
 }
 
 /** True when `provider` names any router, ignoring case and surrounding whitespace. */
 export function isModelRouterProvider(provider: string | undefined, routers: readonly string[]): boolean {
-	const id = provider?.trim();
-	return !!id && routers.some(router => sameId(router, id));
+	const id = provider?.trim().toLowerCase();
+	return !!id && routers.some(router => router.trim().toLowerCase() === id);
 }
 
-/** The settings row's value (switchyard first) and its inverse (user routers only). */
+/** The settings row's value: switchyard first, then the user's routers. */
 export const formatModelRouters = (user: readonly string[] | undefined): string => resolveModelRouters(user).join(", ");
+/** User routers from a settings row value; drops switchyard and invalid or repeated ids. */
 export const parseModelRouters = (text: string): string[] => sanitizeModelRouters(text.split(","));
