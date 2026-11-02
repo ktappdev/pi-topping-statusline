@@ -11,6 +11,7 @@ import { isDeepStrictEqual } from "node:util";
 import {
 	buildSessionContext,
 	estimateTokens,
+	type ExecResult,
 	type ExtensionAPI,
 	type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
@@ -22,6 +23,8 @@ import { feedKey } from "./utils.js";
 const GIT_STATUS_TTL_MS = 1_000;
 const BRANCH_POLL_TTL_MS = 5_000;
 const EXEC_TIMEOUT_MS = 2_000;
+/** git status reruns every second; fail closed rather than buffer a huge untracked tree. */
+const GIT_STATUS_MAX_BUFFER = 4 * 1024 * 1024;
 
 /** getEntries() filters and copies the whole session, so rescans are rate-limited. */
 const FEED_TTL_MS = 2_000;
@@ -105,6 +108,15 @@ export function parseGitStatusCounts(porcelain: string): GitStatusCounts {
 		if (line[1] !== " ") unstaged++;
 	}
 	return { staged, unstaged, untracked };
+}
+
+/**
+ * pi.exec resolves a command that failed to launch instead of rejecting it;
+ * pi 1.5.0+ keeps Node's `spawn <cmd> ENOENT` in stderr, older hosts leave it empty.
+ * Match the whole line so an ordinary command error mentioning ENOENT is not misidentified.
+ */
+export function isMissingCommand(result: Pick<ExecResult, "code" | "stderr">): boolean {
+	return result.code !== 0 && /^spawn \S+ ENOENT$/.test(result.stderr.trim());
 }
 
 export class SegmentContextBuilder {
@@ -215,9 +227,15 @@ export class SegmentContextBuilder {
 		this.#worktree = null;
 	}
 
-	async #exec(cmd: string, args: string[], cwd: string): Promise<string | undefined> {
-		const result = await this.#pi.exec(cmd, args, { cwd, timeout: EXEC_TIMEOUT_MS }).catch(() => undefined);
-		if (!result || result.code !== 0) return undefined;
+	async #exec(
+		cmd: string,
+		args: string[],
+		cwd: string,
+		options: { maxBuffer?: number } = {},
+	): Promise<string | undefined> {
+		const result = await this.#pi.exec(cmd, args, { ...options, cwd, timeout: EXEC_TIMEOUT_MS }).catch(() => undefined);
+		// A timeout can resolve with exit code 0 and partial output; that is not a complete result.
+		if (!result || result.code !== 0 || result.killed) return undefined;
 		return result.stdout;
 	}
 
@@ -314,7 +332,12 @@ export class SegmentContextBuilder {
 		if (!cwd || !this.#repo || this.#gitStatusInFlight) return;
 		this.#gitStatusInFlight = true;
 		try {
-			const out = await this.#exec("git", ["-c", "core.fsmonitor=false", "status", "--porcelain"], cwd);
+			const out = await this.#exec(
+				"git",
+				["-c", "core.fsmonitor=false", "status", "--porcelain"],
+				cwd,
+				{ maxBuffer: GIT_STATUS_MAX_BUFFER },
+			);
 			if (this.#repoCwd !== cwd) return;
 			this.#gitStatusFetchedAt = Date.now();
 			const next = out === undefined ? null : parseGitStatusCounts(out);
@@ -412,11 +435,9 @@ export class SegmentContextBuilder {
 		try {
 			const result = await this.#pi
 				.exec("gh", ["pr", "view", "--json", "number,url"], { cwd, timeout: 5_000 })
-				.catch((error: unknown) => {
-					if ((error as NodeJS.ErrnoException)?.code === "ENOENT") this.#ghUnavailable = true;
-					return undefined;
-				});
+				.catch(() => undefined);
 			if (this.#repoCwd !== cwd) return;
+			if (result && isMissingCommand(result)) this.#ghUnavailable = true;
 			this.#prBranch = branch;
 			let pr: { number: number; url: string } | null = null;
 			if (result && result.code === 0) {
