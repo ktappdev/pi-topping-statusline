@@ -40,6 +40,7 @@ import {
 } from "./src/footer.js";
 import { buildStatusLine } from "./src/layout.js";
 import { isModelRouterProvider } from "./src/model-routers.js";
+import { RoutedModelTracker, withEmbeddedStatus } from "./src/routed-model.js";
 import { NvidiaGreenBorder } from "./src/nvidia-green.js";
 import { RAINBOW_DEG_PER_FRAME, RAINBOW_FRAME_MS, RainbowBorder, type BorderColorizer } from "./src/rainbow.js";
 import { registerSettingsCommand } from "./src/settings-menu.js";
@@ -109,6 +110,12 @@ export default function (pi: ExtensionAPI) {
 	const rateMonitor = new TokenRateMonitor(requestRender);
 	rateMonitor.attach(pi);
 	builder.setTokenRateProvider(() => rateMonitor.getDisplay());
+
+	const routedModelTracker = new RoutedModelTracker(requestRender);
+	routedModelTracker.attach(pi);
+	builder.setRoutedModelProvider((provider, modelId) =>
+		routedModelTracker.current(provider, modelId, state.effective.modelRouters),
+	);
 
 	const compactionMonitor = new CompactionMonitor(() => {
 		if (hostingCompaction()) requestRender();
@@ -210,7 +217,7 @@ export default function (pi: ExtensionAPI) {
 		});
 		const bar = buildStatusLine(
 			innerWidth,
-			{ ...segCtx, workingStatus: frame.status },
+			withEmbeddedStatus(segCtx, frame.status),
 			effective,
 			painters.gapColor,
 			{
@@ -400,6 +407,8 @@ export default function (pi: ExtensionAPI) {
 		activeCtx = ctx;
 		builder.attach(ctx);
 		rateMonitor.enable();
+		routedModelTracker.enable();
+		routedModelTracker.seed(ctx.sessionManager);
 		compactionMonitor.enable();
 		syncBorderAnimation();
 		ensureInstalled();
@@ -417,6 +426,7 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("session_shutdown", () => {
 		rateMonitor.disable();
+		routedModelTracker.disable();
 		compactionMonitor.disable();
 		builder.dispose();
 		if (borderTimer) {

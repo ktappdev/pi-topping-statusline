@@ -17,6 +17,7 @@ import { CACHE_HIT_MAX_CELLS, CACHE_HIT_MIN_CELLS, clampCacheHitCells, stripCach
 import { compactionPreviewView } from "./compaction-embed.js";
 import type { SegmentContextBuilder } from "./context.js";
 import { buildStatusLine } from "./layout.js";
+import { withEmbeddedStatus } from "./routed-model.js";
 import {
 	BUILTIN_MODEL_ROUTER,
 	formatModelRouters,
@@ -78,6 +79,7 @@ const SEGMENT_ROWS: readonly {
 }[] = [
 	{ id: "pi", label: "Pi symbol", section: "Top Left Segment Group" },
 	{ id: "model", label: "Model", section: "Top Left Segment Group" },
+	{ id: "routedModel", label: "Routed model", section: "Top Left Segment Group" },
 	{ id: "provider", label: "Provider", section: "Top Left Segment Group" },
 	{ id: "thinking", label: "Thinking level", section: "Top Left Segment Group" },
 	{ id: "path", label: "Path", section: "Top Left Segment Group" },
@@ -381,6 +383,7 @@ const CANNED_WINDOW = 200_000;
 const CANNED_WORKING = "⠙ Mulling ⢾⣿⣿⣿⣿⣿⢾⢾  28 tps · 11s · ↓ 316 tokens";
 /** pi 0.86's compaction spinner: the longest status the bar has to carry. */
 const CANNED_COMPACTION = "⠙ Context overflow detected, Auto-compacting... (esc to cancel)";
+const CANNED_ROUTED_MODEL = "anthropic/claude-sonnet-4.5";
 
 /** Fill any feed the live session has no entry for, so the preview stays legible. */
 function cannedFeedData(
@@ -416,6 +419,7 @@ class StatusLinePreview implements PreviewSlot<Record<string, MenuValue>> {
 		// indent is added here; mirror renderBoxed's 6-cell chrome budget for the bars.
 		const boxWidth = Math.max(24, width - 1);
 		const barWidth = boxWidth - 6;
+		const routedDemo = activeItemId === "routedModel";
 
 		// The theme singleton drives glyph lookups everywhere, so swap the
 		// symbol preset for this synchronous render only; the live bar behind
@@ -438,6 +442,11 @@ class StatusLinePreview implements PreviewSlot<Record<string, MenuValue>> {
 			const contextWindow = base.contextWindow || CANNED_WINDOW;
 			const ctx: SegmentContext = {
 				...base,
+				routedModel:
+					base.routedModel ??
+					(routedDemo && effective.segmentOptions.model.showModel && effective.segmentOptions.model.showRoutedModel
+						? CANNED_ROUTED_MODEL
+						: undefined),
 				// The preview demos the rainbow whenever the toggle is on and the green border
 				// is not taking precedence, regardless of the live session's thinking level.
 				thinkingLevel: rainbowOn ? "max" : base.thinkingLevel,
@@ -473,13 +482,14 @@ class StatusLinePreview implements PreviewSlot<Record<string, MenuValue>> {
 			// routes through the same slot, including their ellipsis truncation.
 			const compactionDemo = activeItemId === "embedWorkingStatus";
 			const sample = compactionDemo ? CANNED_COMPACTION : CANNED_WORKING;
+			const showWorking = embedOn && !routedDemo;
 			const top = buildStatusLine(
 				barWidth,
-				embedOn ? { ...ctx, workingStatus: this.#uiTheme.fg("border", sample) } : ctx,
+				showWorking ? withEmbeddedStatus(ctx, this.#uiTheme.fg("border", sample)) : ctx,
 				effective,
 				painters.gapColor,
 				{
-					left: topLeftSegments(effective, embedOn),
+					left: topLeftSegments(effective, showWorking),
 					right: effective.rightSegments,
 				},
 				{ col: 3, row: 0 },
@@ -522,7 +532,7 @@ export function registerSettingsCommand(
 	onChange: () => void,
 ): void {
 	pi.registerCommand("topping-statusline-settings", {
-		description: "Configure transparent segments, statusline segments, separator, symbols, border style, feeds, rainbow border animation, the model routers and their NVIDIA-green border, the embedded status spinners, and the embedded compaction progress",
+		description: "Configure transparent segments, statusline segments, separator, symbols, border style, feeds, rainbow border animation, the model routers and their NVIDIA-green border, the routed model, the embedded status spinners, and the embedded compaction progress",
 		handler: async (_args, ctx: ExtensionCommandContext) => {
 			if (ctx.mode !== "tui") {
 				ctx.ui.notify("/topping-statusline-settings requires TUI mode", "error");

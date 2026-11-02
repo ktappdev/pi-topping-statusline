@@ -125,6 +125,7 @@ export class SegmentContextBuilder {
 	#requestRender: () => void = () => {};
 	#piStatsProvider: ((width: number) => string | undefined) | undefined;
 	#tokenRateProvider: (() => TokenRateDisplay) | undefined;
+	#routedModelProvider: ((provider: string, modelId: string) => string | undefined) | undefined;
 
 	#repo: RepoInfo | null | undefined = undefined;
 	#repoCwd: string | undefined;
@@ -173,6 +174,10 @@ export class SegmentContextBuilder {
 
 	setTokenRateProvider(provider: () => TokenRateDisplay): void {
 		this.#tokenRateProvider = provider;
+	}
+
+	setRoutedModelProvider(provider: (provider: string, modelId: string) => string | undefined): void {
+		this.#routedModelProvider = provider;
 	}
 
 	attach(ctx: ExtensionContext): void {
@@ -548,6 +553,10 @@ export class SegmentContextBuilder {
 					reasoning: ctx.model.reasoning === true,
 				}
 			: undefined;
+		const routedModel =
+			ctx?.model && options.model.showModel && options.model.showRoutedModel
+				? this.#routedModelProvider?.(ctx.model.provider, ctx.model.id)
+				: undefined;
 
 		const { contextWindow, tokens, percent: contextPercent, estimated } = this.#deriveContextUsage(ctx);
 		// Pi's own CH figure wins so the graph always agrees with the stats beside it;
@@ -565,6 +574,7 @@ export class SegmentContextBuilder {
 		return {
 			options,
 			model,
+			routedModel,
 			thinkingLevel: this.#pi.getThinkingLevel(),
 			cwd: ctx?.cwd ?? process.cwd(),
 			sessionName: ctx?.sessionManager.getSessionName(),

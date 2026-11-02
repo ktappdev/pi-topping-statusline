@@ -10,11 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add the **Model routers** settings row and popup for adding, editing, and deleting provider ids; `switchyard` remains built in and cannot be edited. User-defined routers are saved in the `modelRouters` setting.
+- Ship `CHANGELOG.md` in the npm package so pi 1.5.0 and later list this package's release notes under "Extension Updates" after an update. Pi records a package's version the first time a release includes a changelog, so notes appear from the release after that one, on a fresh launch with an empty session.
+- Show the model a model router served after the model name, e.g. `sy-small → anthropic/claude-sonnet-4.5`, from the latest assistant response. Only providers listed under **Model routers** get it, it hides while an embedded status spinner is showing (pi-topping's loader names the model there), and a new **Routed model** toggle in the Top Left Segment Group (on by default, stored as `segments.routedModel`) turns it off. Responses that report no model, and hosts or APIs that never report one, keep today's display.
 
 ### Changed
 
 - Depend on `@underactive/pi-topping-primitives` `^0.11.0`; thinking-level labels now come from `./glyphs` `THINKING_LEVEL_LABELS`. Rendered output is unchanged.
 - Rename **NVIDIA-green when using Switchyard** to **NVIDIA-green border when using model routers** and apply the green border to any listed router. The setting keeps its `nvidiaGreenBorder` key, so existing `settings.json` files load unchanged, and with no `modelRouters` saved only `switchyard` turns the border green, as before.
+- Tested against pi 1.5.0
+- Bump `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` devDependencies to 1.5.0
+- Cap `git status` output at 4 MiB, so a repo with a very large untracked tree no longer buffers its whole listing every second; past the cap the `*N +N ?N` counts hide instead (pi 1.5.0 and later)
+
+### Fixed
+
+- A `git status` that hits its 2-second timeout no longer shows partial changed-file counts; `*N +N ?N` hides until the next complete run
+- When `gh` is not installed, the PR segment no longer launches it again after every branch change. Detected on pi 1.5.0 and later, which report the failed launch; older hosts behave as before
 
 ## [0.3.0]
 

@@ -43,6 +43,7 @@ export interface StatusSymbols {
 		asciiLeft: string;
 		asciiRight: string;
 		dot: string;
+		route: string;
 		slash: string;
 		pipe: string;
 	};
@@ -69,6 +70,7 @@ const UNICODE_SYMBOLS: StatusSymbols = {
 		asciiLeft: ">",
 		asciiRight: "<",
 		dot: " · ",
+		route: " → ",
 		slash: " / ",
 		pipe: " │ ",
 	},
@@ -95,6 +97,7 @@ const NERD_SYMBOLS: StatusSymbols = {
 		asciiLeft: ">",
 		asciiRight: "<",
 		dot: " · ",
+		route: " → ",
 		slash: "\ue0bb",
 		pipe: "│",
 	},
@@ -121,6 +124,7 @@ const ASCII_SYMBOLS: StatusSymbols = {
 		asciiLeft: ">",
 		asciiRight: "<",
 		dot: " - ",
+		route: " -> ",
 		slash: " / ",
 		pipe: " | ",
 	},

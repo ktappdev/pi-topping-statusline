@@ -7,7 +7,7 @@
  */
 import * as os from "node:os";
 import * as path from "node:path";
-import { getCapabilities, hyperlink, truncateToWidth } from "@earendil-works/pi-tui";
+import { getCapabilities, hyperlink, sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { renderCacheHitGraph } from "./cache-hit.js";
 import { renderContextGraph } from "./context-graph.js";
 import { formatContextUsage } from "./context-thresholds.js";
@@ -32,6 +32,11 @@ import type {
 } from "./types.js";
 
 const INVISIBLE: RenderedSegment = { content: "", visible: false };
+
+/** Router ids can be long; a plain ellipsis preserves the opaque bar background. */
+const ROUTED_MODEL_MAX_WIDTH = 32;
+const clampRoutedModel = (text: string): string =>
+	visibleWidth(text) <= ROUTED_MODEL_MAX_WIDTH ? text : `${sliceByColumn(text, 0, ROUTED_MODEL_MAX_WIDTH - 1)}…`;
 
 function relativePathWithinRoot(root: string, target: string): string | null {
 	const rel = path.relative(root, target);
@@ -111,7 +116,7 @@ const piSegment: StatusLineSegment = {
 const modelSegment: StatusLineSegment = {
 	id: "model",
 	render(ctx) {
-		const { showModel, showProvider, showThinking } = ctx.options.model;
+		const { showModel, showProvider, showThinking, showRoutedModel } = ctx.options.model;
 		const parts: string[] = [];
 
 		if (showModel) {
@@ -119,7 +124,9 @@ const modelSegment: StatusLineSegment = {
 			if (modelName.startsWith("Claude ")) {
 				modelName = modelName.slice(7);
 			}
-			parts.push(withIcon(theme.icon.model, sanitizeStatusText(modelName)));
+			const label = sanitizeStatusText(modelName);
+			const routedModel = showRoutedModel && ctx.routedModel ? `${theme.sep.route}${clampRoutedModel(sanitizeStatusText(ctx.routedModel))}` : "";
+			parts.push(withIcon(theme.icon.model, `${label}${routedModel}`));
 		}
 
 		if (showProvider && ctx.model?.provider) {

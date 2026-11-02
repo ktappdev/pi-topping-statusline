@@ -47,6 +47,7 @@ export type FeedFormat = "currency" | "number" | "text";
 export interface StatusLineSegmentToggles {
 	pi?: boolean;
 	model?: boolean;
+	routedModel?: boolean;
 	provider?: boolean;
 	thinking?: boolean;
 	path?: boolean;
@@ -94,7 +95,7 @@ export interface StatusLineSettings {
 
 /** Resolved per-segment render options; resolveEffectiveSettings always fills them. */
 export interface StatusLineSegmentOptions {
-	model: { showModel: boolean; showProvider: boolean; showThinking: boolean };
+	model: { showModel: boolean; showProvider: boolean; showThinking: boolean; showRoutedModel: boolean };
 	path: { abbreviate: boolean; maxLength: number; stripWorkPrefix: boolean };
 	context: { showBar: boolean; showStats: boolean };
 	cacheHit: { cells: number };
@@ -141,6 +142,8 @@ export interface EffectiveStatusLineSettings {
 export interface SegmentContext {
 	options: StatusLineSegmentOptions;
 	model: { name?: string; id: string; provider: string; reasoning: boolean } | undefined;
+	/** The selected router's latest reported response model, sanitized and bounded at render time. */
+	routedModel?: string;
 	thinkingLevel: string;
 	cwd: string;
 	sessionName: string | undefined;

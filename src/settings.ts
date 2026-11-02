@@ -36,6 +36,7 @@ export const DEFAULT_FEEDS: readonly StatusLineFeed[] = [];
 export const DEFAULT_SEGMENTS: Required<StatusLineSegmentToggles> = {
 	pi: true,
 	model: true,
+	routedModel: true,
 	provider: false,
 	thinking: true,
 	path: true,
@@ -176,7 +177,7 @@ export function resolveEffectiveSettings(settings: StatusLineSettings): Effectiv
 		embedCompactionProgress: settings.embedCompactionProgress ?? true,
 		includes,
 		segmentOptions: {
-			model: { showModel: seg.model, showProvider: seg.provider, showThinking: seg.thinking },
+			model: { showModel: seg.model, showProvider: seg.provider, showThinking: seg.thinking, showRoutedModel: seg.routedModel },
 			path: { abbreviate: true, maxLength: 40, stripWorkPrefix: true },
 			context: { showBar: seg.contextBar, showStats: seg.contextStats },
 			cacheHit: { cells: clampCacheHitCells(settings.cacheHitBarSegments) },

@@ -54,6 +54,7 @@ and apply live.
 ╟─ Top Left Segment Group ───────────────────────────────────────╢
 ║    [■] Pi symbol                                           ON  ║
 ║    [■] Model                                               ON  ║
+║    [■] Routed model                                        ON  ║
 ║    [ ] Provider                                            OFF ║
 ║    [■] Thinking level                                      ON  ║
 ║    [■] Path                                                ON  ║
@@ -74,18 +75,18 @@ and apply live.
 ║    + add feed                                                  ║
 ║                                                                ║
 ║  ↑↓ move  ←→ cycle  ␣ toggle  ⏎ apply/edit  esc cancel         ║
-╚════════════════════════════════════════════════════════[ 1/36 ]╝
+╚════════════════════════════════════════════════════════[ 1/37 ]╝
 ```
 
 | Section | Settings |
 | --- | --- |
 | Global | Transparent Segments · Separator (`powerline` `powerline-thin` `slash` `pipe` `ascii`) · Symbols (`nerdfont` `unicode` `ascii` — stored in settings.json as `nerd`/`unicode`/`ascii`) · Border style (`rounded` `heavy` `double` `single`) · Rainbow border on max thinking · Animate rainbow border · Model routers (`switchyard` plus your own provider ids) · NVIDIA-green border when using model routers · Animate NVIDIA-green border · Embed status spinners · Embed compaction progress |
-| Top Left Segment Group | Pi symbol · Model · Provider · Thinking level · Path · Git · PR |
+| Top Left Segment Group | Pi symbol · Model · Routed model · Provider · Thinking level · Path · Git · PR |
 | Top Right Segment Group | Token rate · Session name |
 | Bottom Right Segment Group | Feeds · Token rate · Pi stats · Cache hit bar · CH bar segments (`3`–`10`) · Context bar · Context stats |
 | Bottom Left Segment Group | Scroll hint · Feeds · Token rate |
 | Feeds | One subscription per row: type · field · prefix · format, plus add/remove |
-| Defaults | Transparent on · Separator `powerline-thin` · Symbols `nerdfont` · Border style `rounded` · Rainbow border on · Animate rainbow border on · Model routers `switchyard` · NVIDIA-green border when using model routers on · Animate NVIDIA-green border on · Embed status spinners off · Embed compaction progress on · CH bar segments `4` |
+| Defaults | Transparent on · Separator `powerline-thin` · Symbols `nerdfont` · Border style `rounded` · Rainbow border on · Animate rainbow border on · Model routers `switchyard` · Routed model on · NVIDIA-green border when using model routers on · Animate NVIDIA-green border on · Embed status spinners off · Embed compaction progress on · CH bar segments `4` |
 
 **Cache hit bar** renders a logarithmic graph and its `CH` percentage as a separate bottom-right segment. **CH bar segments** sets its length, from 3 to 10 (default 4). Only a 0% hit rate leaves it empty; any hit fills the first cell, the second fills at 50% and the last at 99.2%, and the cells between are spaced evenly on a log scale of the miss rate, so every length keeps its resolution near 100%. At five segments the cells fill at above 0%, 50%, 87.5%, 96.9% and 99.2%, each quartering the remaining miss rate. The filled cells share one color picked from the hit rate at any length: red below 50%, orange below 87.5%, yellow below 96.9%, then a subdued green. When the Cache hit bar is enabled, the repeated `CH` field is removed from Pi stats; the configured separator sits between Pi stats, the cache-hit segment, and the context graph.
 
@@ -116,6 +117,14 @@ and shows why. **Done** returns to the settings menu, and the list is saved when
 **Cancel** or Esc discards the popup's edits. User-defined ids are stored as `"modelRouters":
 ["openrouter"]`, with `switchyard` implied; invalid or repeated entries in a hand-edited file are
 dropped on load.
+
+**Routed model** (on by default) appends the model a router actually served after the selected model,
+for example `sy-small → anthropic/claude-sonnet-4.5`. It appears only when **Model** is enabled and
+the selected provider is listed in **Model routers**. It reflects the latest assistant response and
+is restored from the latest response when resuming a session. A response that reports no model or
+selecting a different model clears the suffix. It hides while an embedded status spinner is visible,
+since pi-topping's loader names that response model there. If the API or host does not report a
+response model, only the selected model is shown.
 
 **Embed status spinners** (off by default) moves pi's status indicators out of their own row
 and into the top-left group, right after the Pi symbol and its chevron. On pi 0.86 and later
