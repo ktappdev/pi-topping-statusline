@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0]
+
 ### Added
 
 - Add the **Model routers** settings row and popup for adding, editing, and deleting provider ids; `switchyard` remains built in and cannot be edited. User-defined routers are saved in the `modelRouters` setting.
@@ -15,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Depend on `@underactive/pi-topping-primitives` `^0.11.0`; thinking-level labels now come from `./glyphs` `THINKING_LEVEL_LABELS`. Rendered output is unchanged.
+- Depend on `@underactive/pi-topping-primitives` `^0.12.1`; thinking-level labels now come from `./glyphs` `THINKING_LEVEL_LABELS`. Rendered output is unchanged.
 - Rename **NVIDIA-green when using Switchyard** to **NVIDIA-green border when using model routers** and apply the green border to any listed router. The setting keeps its `nvidiaGreenBorder` key, so existing `settings.json` files load unchanged, and with no `modelRouters` saved only `switchyard` turns the border green, as before.
 - Tested against pi 1.5.0
 - Bump `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` devDependencies to 1.5.0
