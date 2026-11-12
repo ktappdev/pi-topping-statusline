@@ -154,7 +154,7 @@ test("the settings command mounts the shared menu; adding a feed and applying sa
 		try {
 			const run = h.handler("", h.ctx);
 			const menu = h.mounted();
-			assert.deepEqual(h.overlayOptions(), { overlay: true, overlayOptions: { width: "90%", maxHeight: "85%" } });
+			assert.deepEqual(h.overlayOptions(), { overlay: true, blocked: { kind: "question", message: "Pi Topping Statusline: Settings" }, overlayOptions: { width: "90%", maxHeight: "85%" } });
 
 			const frame = plain(menu);
 			assert.match(frame[0] ?? "", /Pi Topping Statusline: Settings/);
