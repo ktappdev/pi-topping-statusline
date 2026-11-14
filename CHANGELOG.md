@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a generated settings dialog for `/topping-statusline-settings` on terminals at least 100 columns by 32 rows; smaller terminals, unsupported hosts, and dialog errors retain the existing menu.
+
 ### Changed
 
 - Tested against pi 1.5.2

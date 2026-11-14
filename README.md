@@ -27,8 +27,9 @@ The bar's color depth follows pi's terminal detection, so `PI_TRUE_COLOR` and th
 ## Configuration — `/topping-statusline-settings`
 
 `/topping-statusline-settings` opens a settings TUI with a live preview of the box's top and
-bottom bars. Requires TUI mode. Settings persist to `~/.pi/agent/pi-topping-statusline/settings.json`
-and apply live.
+bottom bars. Requires TUI mode. The generated dialog opens on terminals at least 100 columns by
+32 rows; smaller terminals, unsupported hosts, or dialog errors use the fallback menu shown below.
+Settings persist to `~/.pi/agent/pi-topping-statusline/settings.json` and apply live.
 
 ```
 ╔═[ Pi Topping Statusline: Settings ]════════════════════════════╗

@@ -12,6 +12,8 @@ import {
 	type PreviewSlot,
 } from "@underactive/pi-topping-primitives/menu";
 import { sanitizedText } from "@underactive/pi-topping-primitives/text";
+import { dialogFits, readTerminalSize, STATUSLINE_DIALOG_SIZE } from "./ui/dialog-fit.js";
+import { openStatuslineDialog, STATUSLINE_DIALOG_TITLE } from "./ui/statusline-dialog.js";
 import { makeBoxPainters, renderBoxRow } from "./box.js";
 import { CACHE_HIT_MAX_CELLS, CACHE_HIT_MIN_CELLS, clampCacheHitCells, stripCacheHitStat } from "./cache-hit.js";
 import { compactionPreviewView } from "./compaction-embed.js";
@@ -538,9 +540,14 @@ export function registerSettingsCommand(
 				ctx.ui.notify("/topping-statusline-settings requires TUI mode", "error");
 				return;
 			}
-			const result = await showMenu<Record<string, MenuValue>>(ctx, {
-				title: "Pi Topping Statusline: Settings",
-				sections: buildSections(state.settings),
+			const sections = buildSections(state.settings);
+			let result = dialogFits(await readTerminalSize(ctx), STATUSLINE_DIALOG_SIZE)
+				? await openStatuslineDialog(ctx, sections, state.settings.feeds ?? DEFAULT_FEEDS)
+				: undefined;
+			if (result === undefined) {
+				result = await showMenu<Record<string, MenuValue>>(ctx, {
+					title: STATUSLINE_DIALOG_TITLE,
+					sections,
 				hints: ["↑↓ move", "←→ cycle", "␣ toggle", "⏎ apply/edit", "esc cancel"],
 				preview: new StatusLinePreview(builder, ctx.ui.theme),
 				// The router editor opens over the still-mounted menu, which ignores keys until it settles.
@@ -565,7 +572,8 @@ export function registerSettingsCommand(
 					// after an insert or removal; row ids are untouched by this.
 					return [...buildSections(valuesToSettings(values)).slice(0, -1), feedSection(nextPairs)];
 				},
-			});
+				});
+			}
 			// Escape hands back the un-applied draft, so the values are only read on apply.
 			if (!result.applied) return;
 			const next = valuesToSettings(result.values);

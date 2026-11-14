@@ -54,7 +54,7 @@ interface Host {
 }
 
 /** Register the real command against fakes and expose what the command mounts. */
-function host(): Host {
+function host(options: { failCustomAt?: number; terminal?: { columns: number; rows: number } } = {}): Host {
 	const commands = new Map<string, CommandHandler>();
 	const fakePi = {
 		registerCommand: (name: string, options: { handler: CommandHandler }) => commands.set(name, options.handler),
@@ -71,17 +71,28 @@ function host(): Host {
 	const mounts: Component[] = [];
 	let overlayOptions: unknown;
 	const notices: string[] = [];
-	const tui = { terminal: { rows: 40, columns: 100 }, requestRender: () => {} } as unknown as TUI;
+	let customCallCount = 0;
+	const tui = { requestRender: () => {}, ...(options.terminal ? { terminal: options.terminal } : {}) } as unknown as TUI;
 	const ctx = {
 		mode: "tui",
 		ui: {
 			theme,
 			notify: (message: string) => notices.push(message),
-			custom: (factory: OverlayFactory, options: unknown) =>
-				new Promise(resolve => {
-					if (mounts.length === 0) overlayOptions = options;
-					mounts.push(factory(tui, theme, {} as KeybindingsManager, resolve));
-				}),
+			custom: (factory: OverlayFactory, given: unknown) => {
+				customCallCount++;
+				if (customCallCount === options.failCustomAt) return Promise.reject(new Error("custom failed"));
+				return new Promise(resolve => {
+					let closed = false;
+					const done = (result: unknown): void => {
+						closed = true;
+						resolve(result);
+					};
+					const component = factory(tui, theme, {} as KeybindingsManager, done);
+					if (closed) return;
+					if (mounts.length === 0) overlayOptions = given;
+					mounts.push(component);
+				});
+			},
 		},
 	} as unknown as ExtensionCommandContext;
 
@@ -140,8 +151,9 @@ const flush = (): Promise<void> => new Promise(resolve => setImmediate(resolve))
 const OLD_GREEN_LABEL = ["NVIDIA-green when using", "Switchyard"].join(" ");
 const ANIMATION_LABEL = "Animate NVIDIA-green border";
 
-function openRouterEditor(h: Host) {
+async function openRouterEditor(h: Host) {
 	const run = h.handler("", h.ctx);
+	await flush();
 	const parent = h.mounted();
 	moveTo(parent, "modelRouters");
 	parent.handleInput(KEY.enter);
@@ -153,6 +165,7 @@ test("the settings command mounts the shared menu; adding a feed and applying sa
 		const h = host();
 		try {
 			const run = h.handler("", h.ctx);
+			await flush();
 			const menu = h.mounted();
 			assert.deepEqual(h.overlayOptions(), { overlay: true, blocked: { kind: "question", message: "Pi Topping Statusline: Settings" }, overlayOptions: { width: "90%", maxHeight: "85%" } });
 
@@ -206,6 +219,7 @@ test("escape resolves the command without applying the edited draft", () =>
 		const h = host();
 		try {
 			const run = h.handler("", h.ctx);
+			await flush();
 			const menu = h.mounted();
 			menu.handleInput(KEY.space);
 			assert.equal(menu.snapshot().values.transparent, false, "the draft differs from the saved settings");
@@ -240,6 +254,7 @@ test("the settings frame labels the router list and keeps the animation row", ()
 		const h = host();
 		try {
 			const run = h.handler("", h.ctx);
+			await flush();
 			const menu = h.mounted();
 			const frame = plain(menu).join("\n");
 			const routerIndex = frame.search(/Model routers\s+switchyard ›/);
@@ -260,7 +275,7 @@ test("the router popup adds, edits, deletes and applies model routers", () =>
 		assert.equal(saveSettings({ modelRouters: ["openrouter"] }).ok, true);
 		const h = host();
 		try {
-			const { run, parent, popup } = openRouterEditor(h);
+			const { run, parent, popup } = await openRouterEditor(h);
 			assert.notEqual(popup, parent);
 			assert.ok(parent.snapshot().busy.includes("modelRouters"));
 			assert.match(plain(popup).join("\n"), /switchyard\s+\(built in\)/);
@@ -320,7 +335,7 @@ test("the router popup refuses built-in ids, spaces, and case-insensitive duplic
 			if (scenario.initial.length > 0) assert.equal(saveSettings({ modelRouters: scenario.initial }).ok, true);
 			const h = host();
 			try {
-				const { run, parent, popup } = openRouterEditor(h);
+				const { run, parent, popup } = await openRouterEditor(h);
 				const originalValue = parent.snapshot().values.modelRouters;
 				moveTo(popup, "router.add");
 				popup.handleInput(KEY.enter);
@@ -353,7 +368,7 @@ test("cancelling the router popup preserves the parent draft and applies nothing
 	withTempAgentDir(async () => {
 		const h = host();
 		try {
-			const { run, parent, popup } = openRouterEditor(h);
+			const { run, parent, popup } = await openRouterEditor(h);
 			moveTo(popup, "router.add");
 			popup.handleInput(KEY.enter);
 			popup.handleInput(KEY.up);
@@ -373,6 +388,24 @@ test("cancelling the router popup preserves the parent draft and applies nothing
 			await run;
 			assert.equal(h.changes(), 0);
 			assert.equal(existsSync(settingsPath()), false, "cancelling never writes settings");
+		} finally {
+			h.dispose();
+		}
+	}));
+
+test("a generated dialog error reports the problem and keeps the showMenu fallback reachable", () =>
+	withTempAgentDir(async () => {
+		const h = host({ failCustomAt: 2, terminal: { columns: 120, rows: 40 } });
+		try {
+			const run = h.handler("", h.ctx);
+			await flush();
+			const menu = h.mounted();
+			assert.ok(h.notices.some(notice => notice.includes("Statusline settings dialog failed: custom failed")));
+			assert.equal(h.changes(), 0);
+			menu.handleInput(KEY.escape);
+			await run;
+			assert.deepEqual(h.settings(), {});
+			assert.equal(existsSync(settingsPath()), false, "the failed generated dialog does not write settings");
 		} finally {
 			h.dispose();
 		}

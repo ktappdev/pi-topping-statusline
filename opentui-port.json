@@ -1,0 +1,10 @@
+{
+  "source": "../opentui-dialogs/src",
+  "out": "src/ui/generated",
+  "files": ["ui.tsx", "statusline/data.ts", "statusline/settings-dialog.tsx"],
+  "theme": "./theme",
+  "dataModules": ["statusline/data"],
+  "entries": [],
+  "parity": "../opentui-dialogs/parity",
+  "cases": ["statusline-settings"]
+}
