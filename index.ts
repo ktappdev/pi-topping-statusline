@@ -31,6 +31,7 @@ import { makeBoxPainters, renderBoxRow, renderBoxRowIfVisible } from "./src/box.
 import { hostsCompactionProgress } from "./src/compaction-embed.js";
 import { CompactionMonitor } from "./src/compaction-progress.js";
 import { SegmentContextBuilder } from "./src/context.js";
+import { isStatuslineFactory, markStatuslineFactory } from "./src/editor-factory.js";
 import {
 	collapseFooterLayoutSlot,
 	filterVisibleRows,
@@ -330,9 +331,11 @@ export default function (pi: ExtensionAPI) {
 		const ctx = activeCtx;
 		if (!ctx) return;
 		const current = ctx.ui.getEditorComponent();
-		if (ourFactory && current === ourFactory) return;
+		// Another live/reloaded instance already owns this editor. Never nest
+		// statusline wrappers, even when their factory identities differ.
+		if (isStatuslineFactory(current)) return;
 		wrappedFactory = current;
-		ourFactory = wrapFactory(current);
+		ourFactory = markStatuslineFactory(wrapFactory(current));
 		ctx.ui.setEditorComponent(ourFactory);
 	};
 
