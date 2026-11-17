@@ -9,13 +9,12 @@
  *
  * The RainbowBorder class is a pure colorer: callers map glyphs to perimeter
  * positions with perimeterPosition(), then either step the phase each frame
- * (renderBoxed in index.ts) or construct a fresh instance with a phase
- * derived from elapsed time (the settings preview).
+ * (renderBoxed in index.ts) or construct an instance at a given phase.
  */
 import { hslToRgb, rgbToFgAnsi, wrapDeg } from "@underactive/pi-topping-primitives/color";
 import { detectColorMode, type ColorMode } from "./theme.js";
 
-/** Frame cadence of the sweep (also the settings-preview refresh delay). */
+/** Frame cadence of the sweep. */
 export const RAINBOW_FRAME_MS = 50;
 /** One full hue rotation around the border perimeter takes this long. */
 export const RAINBOW_CYCLE_MS = 14_000;

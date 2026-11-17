@@ -3,7 +3,7 @@ import { showOpenTuiDialog } from "@underactive/pi-topping-opentui/host";
 import { buildInitialValues, type MenuSection, type MenuValue } from "@underactive/pi-topping-primitives/menu";
 import { createElement } from "react";
 import type { StatusLineFeed } from "../types.ts";
-import { DIALOG_MAX_HEIGHT, STATUSLINE_DIALOG_SIZE } from "./dialog-fit.ts";
+import { DIALOG_MAX_HEIGHT, STATUSLINE_SIZE } from "./dialog-fit.ts";
 import { StatuslineSettingsDialog, type StatuslineDialogResult } from "./generated/statusline/settings-dialog.ts";
 
 export const STATUSLINE_DIALOG_TITLE = "Pi Topping Statusline: Settings";
@@ -13,7 +13,7 @@ export interface StatuslineDialogProps {
 	feeds: { key: number; customType: string; field: string; prefix: string; format: string }[];
 }
 
-/** Use the same sections and ids as the showMenu fallback, including feed and router values. */
+/** The dialog's initial values come from the settings model's sections, feed and router values included. */
 export function buildStatuslineDialogProps(
 	sections: readonly MenuSection[],
 	feeds: readonly StatusLineFeed[],
@@ -24,7 +24,10 @@ export function buildStatuslineDialogProps(
 	};
 }
 
-/** Report errors and resolve undefined so the command can reopen its showMenu fallback. */
+/**
+ * Show the dialog at any terminal size (see `./dialog-fit.ts`). An error is reported and resolves
+ * undefined, so the command leaves the settings as they are.
+ */
 export async function openStatuslineDialog(
 	ctx: ExtensionCommandContext,
 	sections: readonly MenuSection[],
@@ -37,7 +40,7 @@ export async function openStatuslineDialog(
 			(done) => createElement(StatuslineSettingsDialog, { ...props, onDone: done }),
 			{
 				title: STATUSLINE_DIALOG_TITLE,
-				width: STATUSLINE_DIALOG_SIZE.columns,
+				width: STATUSLINE_SIZE.width,
 				maxHeight: DIALOG_MAX_HEIGHT,
 				fallback: { applied: false, values: props.initial },
 			},

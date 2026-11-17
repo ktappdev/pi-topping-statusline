@@ -160,7 +160,7 @@ export default function (pi: ExtensionAPI) {
 		}
 	};
 
-	registerSettingsCommand(pi, state, builder, () => {
+	registerSettingsCommand(pi, state, () => {
 		syncBorderAnimation();
 		syncEmbed();
 		requestRender();

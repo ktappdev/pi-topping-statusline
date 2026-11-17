@@ -5,7 +5,7 @@ import type { StatusLineFeed } from "../types.ts";
 import { openStatuslineDialog, buildStatuslineDialogProps } from "../ui/statusline-dialog.ts";
 import { KEY, createDialogHost, press, ROOMY_TERMINAL } from "./dialog-harness.ts";
 
-test("adapter props use the same initial values and feed ids as the showMenu model", () => {
+test("adapter props use the settings model's initial values and feed ids", () => {
 	const feed: StatusLineFeed = { customType: "my-ext/tokens", field: "count", prefix: "", format: "number" };
 	const props = buildStatuslineDialogProps(buildSections({ feeds: [feed] }), [feed]);
 
@@ -46,7 +46,7 @@ test("the generated dialog applies values through the topping's settings convert
 	}
 });
 
-test("dialog errors are reported and resolve undefined for the showMenu fallback", async () => {
+test("dialog errors are reported and resolve undefined", async () => {
 	const host = createDialogHost({ failCustomAt: 1 });
 	const result = await openStatuslineDialog(host.ctx, buildSections({}), []);
 

@@ -1,6 +1,11 @@
 import type { ExtensionCommandContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { Component, KeybindingsManager, TUI } from "@earendil-works/pi-tui";
-import type { TerminalSize } from "../ui/dialog-fit.ts";
+
+/** Columns and rows, as pi's `tui.terminal` reports them. A test may change them to resize. */
+export interface TerminalSize {
+	columns: number;
+	rows: number;
+}
 
 export type Notification = { message: string; type?: string };
 type DisposableComponent = Component & { dispose?: () => void };
@@ -21,6 +26,8 @@ export const KEY = {
 	space: " ",
 	tab: "\t",
 	ctrlS: "\x13",
+	backspace: "\x7f",
+	delete: "\x1b[3~",
 } as const;
 
 export const ROOMY_TERMINAL: TerminalSize = { columns: 120, rows: 40 };

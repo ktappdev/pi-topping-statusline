@@ -1,14 +1,13 @@
 /**
- * Shared box-chrome painting for the live editor box (index.ts) and the
- * settings-menu preview, so the 6-cell border-row chrome (corner + 2-cell run,
- * bar, pad + 2-cell run + corner) has one definition.
+ * Box-chrome painting for the live editor box (index.ts), so the 6-cell
+ * border-row chrome (corner + 2-cell run, bar, pad + 2-cell run + corner) has
+ * one definition.
  *
  * Gradient mode colors each glyph by its perimeter-walk position; otherwise
  * the caller's flat painter wraps whole runs in one escape sequence, which
  * renders identically to per-glyph wraps with fewer bytes. The flat painter
- * and the border colorizer are injected because they differ per caller
- * (host borderColor vs menu theme; shared stepped animator vs phase-from-
- * elapsed instance).
+ * (the host's borderColor) and the border colorizer (the shared stepped
+ * animator) are injected by the caller.
  */
 import { stripVTControlCharacters } from "node:util";
 import { visibleWidth } from "@earendil-works/pi-tui";

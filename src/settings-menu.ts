@@ -1,54 +1,27 @@
 /**
- * The /topping-statusline-settings command: menu sections for the settings
- * model, a live preview that renders the real box bars with the un-applied
- * menu values, and the command registration.
+ * The /topping-statusline-settings command: the settings model as menu sections,
+ * which give the generated dialog its rows' initial values, the conversion of the
+ * dialog's values back to settings, and the command registration.
  */
-import type { ExtensionAPI, ExtensionCommandContext, Theme } from "@earendil-works/pi-coding-agent";
-import {
-	showMenu,
-	type MenuItem,
-	type MenuSection,
-	type MenuValue,
-	type PreviewSlot,
-} from "@underactive/pi-topping-primitives/menu";
-import { sanitizedText } from "@underactive/pi-topping-primitives/text";
-import { dialogFits, readTerminalSize, STATUSLINE_DIALOG_SIZE } from "./ui/dialog-fit.js";
-import { openStatuslineDialog, STATUSLINE_DIALOG_TITLE } from "./ui/statusline-dialog.js";
-import { makeBoxPainters, renderBoxRow } from "./box.js";
-import { CACHE_HIT_MAX_CELLS, CACHE_HIT_MIN_CELLS, clampCacheHitCells, stripCacheHitStat } from "./cache-hit.js";
-import { compactionPreviewView } from "./compaction-embed.js";
-import type { SegmentContextBuilder } from "./context.js";
-import { buildStatusLine } from "./layout.js";
-import { withEmbeddedStatus } from "./routed-model.js";
-import {
-	BUILTIN_MODEL_ROUTER,
-	formatModelRouters,
-	isModelRouterProvider,
-	modelRouterError,
-	parseModelRouters,
-	sanitizeModelRouters,
-} from "./model-routers.js";
-import { NvidiaGreenBorder } from "./nvidia-green.js";
-import { RAINBOW_CYCLE_MS, RAINBOW_FRAME_MS, RainbowBorder } from "./rainbow.js";
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { MenuItem, MenuSection, MenuValue } from "@underactive/pi-topping-primitives/menu";
+import { openStatuslineDialog } from "./ui/statusline-dialog.js";
+import { CACHE_HIT_MAX_CELLS, CACHE_HIT_MIN_CELLS, clampCacheHitCells } from "./cache-hit.js";
+import { formatModelRouters, parseModelRouters } from "./model-routers.js";
 import {
 	applySettings,
 	BORDER_STYLES,
-	bottomRightSegments,
 	DEFAULT_FEEDS,
 	DEFAULT_SEGMENTS,
 	FEED_FORMATS,
-	resolveEffectiveSettings,
 	saveSettings,
 	sanitizeFeeds,
 	SEPARATORS,
-	topLeftSegments,
 	type SettingsState,
 } from "./settings.js";
-import { theme, type BorderStyle, type SymbolPreset } from "./theme.js";
+import type { BorderStyle, SymbolPreset } from "./theme.js";
 import type {
 	FeedFormat,
-	SegmentContext,
-	SegmentIncludes,
 	StatusLineFeed,
 	StatusLineSegmentToggles,
 	StatusLineSeparatorStyle,
@@ -100,23 +73,15 @@ const SEGMENT_ROWS: readonly {
 	{ id: "tokenRateBottomLeft", label: "Token rate", section: "Bottom Left Segment Group" },
 ];
 
-// Feed rows carry a stable key (independent of on-screen position) so the
-// menu's id-keyed value carry-over on a rebuild survives a removal.
+// Feed rows carry a stable key, independent of their position on screen; the
+// dialog reports each feed's values under these ids.
 const FEED_PREFIX = "feed";
 const feedKey = (key: number, part: keyof StatusLineFeed) => `${FEED_PREFIX}.${key}.${part}`;
 const ADD_FEED_ID = `${FEED_PREFIX}.add`;
 const removeFeedId = (key: number) => `${FEED_PREFIX}.${key}.remove`;
 const FEED_ROW_RE = new RegExp(`^${FEED_PREFIX}\\.(\\d+)\\.`);
-const REMOVE_FEED_RE = new RegExp(`^${FEED_PREFIX}\\.(\\d+)\\.remove$`);
 
 const MODEL_ROUTERS_ID = "modelRouters";
-const ROUTER_PREFIX = "router";
-const routerNameId = (key: number) => `${ROUTER_PREFIX}.${key}.name`;
-const removeRouterId = (key: number) => `${ROUTER_PREFIX}.${key}.remove`;
-const ADD_ROUTER_ID = `${ROUTER_PREFIX}.add`;
-const BUILTIN_ROUTER_ID = `${ROUTER_PREFIX}.builtin`;
-const ROUTER_ROW_RE = new RegExp(`^${ROUTER_PREFIX}\\.(\\d+)\\.name$`);
-const REMOVE_ROUTER_RE = new RegExp(`^${ROUTER_PREFIX}\\.(\\d+)\\.remove$`);
 
 interface FeedPair {
 	key: number;
@@ -150,9 +115,7 @@ function rowKeys(values: Record<string, MenuValue>, rowRe: RegExp): number[] {
 	return [...keys].sort((a, b) => a - b);
 }
 
-const nextRowKey = (pairs: readonly { key: number }[]): number => Math.max(-1, ...pairs.map(pair => pair.key)) + 1;
-
-/** Read the feed rows back out of the menu's flat value map, keyed by their stable id. */
+/** Read the feed rows back out of the dialog's flat value map, keyed by their stable id. */
 function feedPairsFromValues(values: Record<string, MenuValue>): FeedPair[] {
 	return rowKeys(values, FEED_ROW_RE)
 		.map((key): FeedPair => {
@@ -172,89 +135,6 @@ function feedPairsFromValues(values: Record<string, MenuValue>): FeedPair[] {
 
 function feedsFromValues(values: Record<string, MenuValue>): StatusLineFeed[] {
 	return feedPairsFromValues(values).map(({ feed }) => feed);
-}
-
-interface RouterPair {
-	key: number;
-	name: string;
-}
-
-function routerSection(pairs: readonly RouterPair[]): MenuSection {
-	const items: MenuItem[] = [
-		{ kind: "action", id: BUILTIN_ROUTER_ID, label: BUILTIN_MODEL_ROUTER, disabled: true, disabledReason: "built in" },
-	];
-	pairs.forEach(({ key, name }, index) => {
-		const n = index + 1;
-		items.push(
-			{
-				kind: "text",
-				id: routerNameId(key),
-				label: `${n}. provider`,
-				value: name,
-				placeholder: "provider id",
-				hint: "The provider id the Provider segment shows. Leave it empty to drop this row.",
-			},
-			{ kind: "action", id: removeRouterId(key), label: `${n}. remove this router`, hint: "Delete this router from the list." },
-		);
-	});
-	items.push({
-		kind: "action",
-		id: ADD_ROUTER_ID,
-		label: "+ add router",
-		hint: "Adds an empty row above. Move up to it and press ⏎ to type a provider id.",
-	});
-	return { title: "Model routers", items };
-}
-
-/** Read router rows by stable id, keeping blanks until Done so another add gets a fresh key. */
-function routerPairsFromValues(values: Record<string, MenuValue>): RouterPair[] {
-	return rowKeys(values, ROUTER_ROW_RE)
-		.map(key => ({ key, name: String(values[routerNameId(key)] ?? "") }));
-}
-
-function routerListError(pairs: readonly RouterPair[]): string | undefined {
-	const kept: string[] = [];
-	for (const pair of pairs) {
-		const name = sanitizedText(pair.name);
-		if (!name) continue;
-		const error = modelRouterError(name, kept);
-		if (error) return error;
-		kept.push(name);
-	}
-	return undefined;
-}
-
-async function editModelRouters(
-	ctx: ExtensionCommandContext,
-	routers: readonly string[],
-): Promise<string[] | undefined> {
-	const result = await showMenu<Record<string, MenuValue>>(ctx, {
-		title: "Model routers",
-		sections: [routerSection(routers.map((name, key) => ({ key, name })))],
-		buttons: [
-			{ id: "done", label: "Done", applies: true, primary: true, hint: "Keep this list. It saves when you apply the settings menu." },
-			{ id: "cancel", label: "Cancel", closeOnAction: true, hint: "Discard these edits." },
-		],
-		hints: ["↑↓ move", "⏎ edit/run", "⇥ buttons", "esc cancel"],
-		layout: { width: "60%", maxHeight: "70%" },
-		validate: values => {
-			const reason = routerListError(routerPairsFromValues(values));
-			return reason === undefined ? undefined : `✗ ${reason}`;
-		},
-		onAction: (id, values) => {
-			const pairs = routerPairsFromValues(values);
-			if (id === ADD_ROUTER_ID) {
-				const key = nextRowKey(pairs);
-				return [routerSection([...pairs, { key, name: "" }])];
-			}
-			const match = REMOVE_ROUTER_RE.exec(id);
-			if (!match) return;
-			const removedKey = Number(match[1]);
-			return [routerSection(pairs.filter(pair => pair.key !== removedKey))];
-		},
-	});
-	if (!result.applied) return undefined;
-	return sanitizeModelRouters(routerPairsFromValues(result.values).map(pair => pair.name));
 }
 
 export function buildSections(settings: StatusLineSettings): MenuSection[] {
@@ -369,168 +249,9 @@ export function valuesToSettings(values: Record<string, MenuValue>): StatusLineS
 	};
 }
 
-// Canned stand-ins keep every toggle visible in the preview even when the
-// live session lacks the data (no PR, no scrollback, fresh session).
-const CANNED_PR = { number: 42, url: "https://github.com/underactive/pi-topping-statusline/pull/42" };
-const CANNED_TOKEN_RATE = { rate: 87, phase: "active", fadeShade: 0 } as const;
-/** Stand-in payloads so configured feeds still preview without a live publisher. */
-const CANNED_FEED_NUMBER = 1.23;
-const CANNED_HINT = "↑ 3 more";
-const CANNED_CACHE_HIT = 92.3;
-const CANNED_STATS = `↑ 12.4K ↓ 3.1K R 148K W 12K CH${CANNED_CACHE_HIT}% $0.42`;
-const CANNED_GIT = { branch: "main", status: { staged: 1, unstaged: 2, untracked: 3 } };
-const CANNED_PERCENT = 42;
-const CANNED_WINDOW = 200_000;
-/** What pi's border indicator looks like mid-stream with pi-topping's loader installed. */
-const CANNED_WORKING = "⠙ Mulling ⢾⣿⣿⣿⣿⣿⢾⢾  28 tps · 11s · ↓ 316 tokens";
-/** pi 0.86's compaction spinner: the longest status the bar has to carry. */
-const CANNED_COMPACTION = "⠙ Context overflow detected, Auto-compacting... (esc to cancel)";
-const CANNED_ROUTED_MODEL = "anthropic/claude-sonnet-4.5";
-
-/** Fill any feed the live session has no entry for, so the preview stays legible. */
-function cannedFeedData(
-	feeds: readonly StatusLineFeed[],
-	live: Record<string, unknown> | undefined,
-): Record<string, unknown> {
-	const data: Record<string, unknown> = { ...live };
-	for (const feed of feeds) {
-		if (data[feed.customType] !== undefined || !feed.field) continue;
-		data[feed.customType] = {
-			[feed.field]: feed.format === "text" ? "sample" : CANNED_FEED_NUMBER,
-		};
-	}
-	return data;
-}
-
-/** The menu's preview slot: three rows of the real box, sampled synchronously on every render. */
-class StatusLinePreview implements PreviewSlot<Record<string, MenuValue>> {
-	readonly #builder: SegmentContextBuilder;
-	readonly #uiTheme: Theme;
-
-	constructor(builder: SegmentContextBuilder, uiTheme: Theme) {
-		this.#builder = builder;
-		this.#uiTheme = uiTheme;
-	}
-
-	render(
-		values: Record<string, MenuValue>,
-		{ elapsedMs, activeItemId, width }: { elapsedMs: number; activeItemId: string | undefined; width: number },
-	): { lines: string[]; nextRefreshInMs?: number } {
-		const effective = resolveEffectiveSettings(valuesToSettings(values));
-		// The menu hands over its full inner width and adds no margin, so the one-cell
-		// indent is added here; mirror renderBoxed's 6-cell chrome budget for the bars.
-		const boxWidth = Math.max(24, width - 1);
-		const barWidth = boxWidth - 6;
-		const routedDemo = activeItemId === "routedModel";
-
-		// The theme singleton drives glyph lookups everywhere, so swap the
-		// symbol preset for this synchronous render only; the live bar behind
-		// the overlay keeps the applied preset.
-		const applied = theme.setSymbolPreset(effective.symbols);
-		try {
-			const include: SegmentIncludes = {
-				git: true,
-				pr: true,
-				piStats: true,
-				tokenRate: true,
-				cacheHit: effective.includes.cacheHit,
-				feeds: effective.segmentOptions.feeds.map(f => f.customType),
-			};
-			const base = this.#builder.build(barWidth, effective.segmentOptions, include, CANNED_HINT);
-			const greenOn = effective.nvidiaGreenBorder && isModelRouterProvider(base.model?.provider, effective.modelRouters);
-			const rainbowOn = !greenOn && effective.rainbowBorder;
-			const animationOn = greenOn ? effective.nvidiaGreenAnimation : rainbowOn && effective.rainbowAnimation;
-			const phase = animationOn ? (elapsedMs * 360) / RAINBOW_CYCLE_MS : 0;
-			const contextWindow = base.contextWindow || CANNED_WINDOW;
-			const ctx: SegmentContext = {
-				...base,
-				routedModel:
-					base.routedModel ??
-					(routedDemo && effective.segmentOptions.model.showModel && effective.segmentOptions.model.showRoutedModel
-						? CANNED_ROUTED_MODEL
-						: undefined),
-				// The preview demos the rainbow whenever the toggle is on and the green border
-				// is not taking precedence, regardless of the live session's thinking level.
-				thinkingLevel: rainbowOn ? "max" : base.thinkingLevel,
-				git: {
-					branch: base.git.branch ?? CANNED_GIT.branch,
-					status: base.git.status ?? CANNED_GIT.status,
-					pr: base.git.pr ?? CANNED_PR,
-				},
-				contextPercent: base.contextPercent ?? CANNED_PERCENT,
-				contextTokens: base.contextPercent == null ? Math.round((contextWindow * CANNED_PERCENT) / 100) : base.contextTokens,
-				contextWindow,
-				cacheHitPercent: base.cacheHitPercent ?? CANNED_CACHE_HIT,
-				// The canned line stands in for pi's, so it moves CH beside the graph exactly as the builder does.
-				piStats: base.piStats ?? (effective.includes.cacheHit ? stripCacheHitStat(CANNED_STATS) : CANNED_STATS),
-				tokenRate: base.tokenRate ?? CANNED_TOKEN_RATE,
-				feedData: cannedFeedData(effective.segmentOptions.feeds, base.feedData),
-			};
-
-			const box = theme.getBox(effective.borderStyle);
-			// The preview box is three rows tall: top bar, side verticals, bottom bar.
-			const bottomIdx = 2;
-			const colorizer = greenOn ? new NvidiaGreenBorder(phase) : new RainbowBorder(phase);
-			const painters = makeBoxPainters({
-				colorizerOn: greenOn || rainbowOn,
-				colorizer,
-				box,
-				width: boxWidth,
-				bottomIdx,
-				flat: s => this.#uiTheme.fg("border", s),
-			});
-			const embedOn = effective.embedWorkingStatus;
-			// Focusing the embed row demos the message-style spinners pi 0.86
-			// routes through the same slot, including their ellipsis truncation.
-			const compactionDemo = activeItemId === "embedWorkingStatus";
-			const sample = compactionDemo ? CANNED_COMPACTION : CANNED_WORKING;
-			const showWorking = embedOn && !routedDemo;
-			const top = buildStatusLine(
-				barWidth,
-				showWorking ? withEmbeddedStatus(ctx, this.#uiTheme.fg("border", sample)) : ctx,
-				effective,
-				painters.gapColor,
-				{
-					left: topLeftSegments(effective, showWorking),
-					right: effective.rightSegments,
-				},
-				{ col: 3, row: 0 },
-				{ workingEllipsis: compactionDemo ? "…" : "" },
-			);
-			// Focusing the compaction row demos the bottom bar hosting a compaction's progress, while the setting is on.
-			const progressDemo = activeItemId === "embedCompactionProgress" && effective.embedCompactionProgress;
-			const bottom = buildStatusLine(
-				barWidth,
-				progressDemo ? { ...ctx, compaction: compactionPreviewView() } : ctx,
-				effective,
-				painters.gapColor,
-				{
-					left: effective.bottomLeftSegments,
-					right: bottomRightSegments(effective, progressDemo),
-				},
-				{ col: 3, row: bottomIdx },
-			);
-			return {
-				lines: [
-					renderBoxRow(painters, top, 0, boxWidth, box.topLeft, box.topRight),
-					painters.paint(1, 0, box.vertical) +
-						" ".repeat(Math.max(0, boxWidth - 2)) +
-						painters.paint(1, boxWidth - 1, box.vertical),
-					renderBoxRow(painters, bottom, bottomIdx, boxWidth, box.bottomLeft, box.bottomRight),
-				].map(line => ` ${line}`),
-				// A static colorizer stays at phase zero and needs no repaint timer.
-				nextRefreshInMs: animationOn ? RAINBOW_FRAME_MS : undefined,
-			};
-		} finally {
-			theme.setSymbolPreset(applied);
-		}
-	}
-}
-
 export function registerSettingsCommand(
 	pi: ExtensionAPI,
 	state: SettingsState,
-	builder: SegmentContextBuilder,
 	onChange: () => void,
 ): void {
 	pi.registerCommand("topping-statusline-settings", {
@@ -541,41 +262,10 @@ export function registerSettingsCommand(
 				return;
 			}
 			const sections = buildSections(state.settings);
-			let result = dialogFits(await readTerminalSize(ctx), STATUSLINE_DIALOG_SIZE)
-				? await openStatuslineDialog(ctx, sections, state.settings.feeds ?? DEFAULT_FEEDS)
-				: undefined;
-			if (result === undefined) {
-				result = await showMenu<Record<string, MenuValue>>(ctx, {
-					title: STATUSLINE_DIALOG_TITLE,
-					sections,
-				hints: ["↑↓ move", "←→ cycle", "␣ toggle", "⏎ apply/edit", "esc cancel"],
-				preview: new StatusLinePreview(builder, ctx.ui.theme),
-				// The router editor opens over the still-mounted menu, which ignores keys until it settles.
-				onPick: async (id, values) => {
-					if (id !== MODEL_ROUTERS_ID) return undefined;
-					const edited = await editModelRouters(ctx, parseModelRouters(String(values[MODEL_ROUTERS_ID] ?? "")));
-					return edited === undefined ? undefined : formatModelRouters(edited);
-				},
-				onAction: (id, values) => {
-					const pairs = feedPairsFromValues(values);
-					let nextPairs: FeedPair[];
-					if (id === ADD_FEED_ID) {
-						const key = nextRowKey(pairs);
-						nextPairs = [...pairs, { key, feed: { customType: "", field: "", prefix: "", format: "currency" } }];
-					} else {
-						const match = REMOVE_FEED_RE.exec(id);
-						if (!match) return;
-						const removedKey = Number(match[1]);
-						nextPairs = pairs.filter(p => p.key !== removedKey);
-					}
-					// The whole menu is regenerated so positional labels stay correct
-					// after an insert or removal; row ids are untouched by this.
-					return [...buildSections(valuesToSettings(values)).slice(0, -1), feedSection(nextPairs)];
-				},
-				});
-			}
+			const result = await openStatuslineDialog(ctx, sections, state.settings.feeds ?? DEFAULT_FEEDS);
 			// Escape hands back the un-applied draft, so the values are only read on apply.
-			if (!result.applied) return;
+			// A dialog that failed has already reported it and leaves the settings alone.
+			if (!result?.applied) return;
 			const next = valuesToSettings(result.values);
 			applySettings(state, next);
 			onChange();

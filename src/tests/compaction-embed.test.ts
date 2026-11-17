@@ -1,12 +1,11 @@
 /**
  * Contracts for hosting compaction progress: the preconditions for hosting it,
- * the bottom-right stand-ins, the two segments that draw the bar and figures,
- * and the preview view.
+ * the bottom-right stand-ins, and the two segments that draw the bar and figures.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { compactionPreviewView, hostsCompactionProgress } from "../compaction-embed.ts";
+import { hostsCompactionProgress } from "../compaction-embed.ts";
 import { stripAnsi } from "../footer.ts";
 import { buildStatusLine } from "../layout.ts";
 import { formatCompactionInfo, formatCompactionTokens, SEGMENTS } from "../segments.ts";
@@ -46,15 +45,6 @@ function ctxWith(compaction: CompactionProgressView | undefined): SegmentContext
 		compaction,
 	};
 }
-
-test("the settings preview uses representative compaction progress", () => {
-	const preview = compactionPreviewView();
-	assert.equal(stripAnsi(preview.bar), "▋".repeat(7) + "░".repeat(13));
-	assert.equal(preview.percent, 47);
-	assert.equal(preview.tokensBefore, 86_000);
-	assert.equal(preview.contextWindow, 131_072);
-	assert.equal(preview.elapsedMs, 16_300);
-});
 
 test("embedCompactionProgress resolves on by default and off when set", () => {
 	assert.equal(resolveEffectiveSettings({}).embedCompactionProgress, true);

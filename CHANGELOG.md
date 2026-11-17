@@ -9,12 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add a generated settings dialog for `/topping-statusline-settings` on terminals at least 100 columns by 32 rows; smaller terminals, unsupported hosts, and dialog errors retain the existing menu.
+- Add a generated settings dialog for `/topping-statusline-settings`, opened at every terminal size. It is 100 columns by 32 rows and shrinks with the terminal down to 80 by 24: the preview drops its prompt line, the settings list and the router editor show fewer rows and scroll, and the key legend leaves out `↑↓ move`. A smaller terminal cuts the dialog. An open dialog follows a resize.
 
 ### Changed
 
 - Tested against pi 1.5.2
 - Bump `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` devDependencies to 1.5.2
+
+### Removed
+
+- Remove the previous settings menu, together with its preview of the real statusline and its Model routers popup. The generated dialog's sample preview and its router editor replace them. A dialog that fails to open reports the error and leaves the settings unchanged.
 
 ## [0.4.0]
 

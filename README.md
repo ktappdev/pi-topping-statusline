@@ -26,58 +26,50 @@ The bar's color depth follows pi's terminal detection, so `PI_TRUE_COLOR` and th
 
 ## Configuration — `/topping-statusline-settings`
 
-`/topping-statusline-settings` opens a settings TUI with a live preview of the box's top and
-bottom bars. Requires TUI mode. The generated dialog opens on terminals at least 100 columns by
-32 rows; smaller terminals, unsupported hosts, or dialog errors use the fallback menu shown below.
-Settings persist to `~/.pi/agent/pi-topping-statusline/settings.json` and apply live.
+`/topping-statusline-settings` opens a settings dialog with a sample preview of the box's top and
+bottom bars. Requires TUI mode. The dialog is 100 columns by 32 rows and shrinks with the terminal
+down to 80 by 24: the preview drops its prompt line, the settings list shows fewer rows and scrolls,
+and the key legend leaves out `↑↓ move`. A smaller terminal cuts the dialog's right-hand columns or
+bottom rows. Settings persist to `~/.pi/agent/pi-topping-statusline/settings.json` and apply live.
 
 ```
-╔═[ Pi Topping Statusline: Settings ]════════════════════════════╗
-╟─ Preview ──────────────────────────────────────────────────────╢
-║                                                                ║
-║ ╭── π > ⬢ Sonnet · ◉ max > pi/pi-topping > main ── session ──╮ ║
-║ │                                                            │ ║
-║ ╰── ↑ 3 more ── ↑ 12.4K ↓ 3.1K R 148K W 12K 92.3% $0.42 42%──╯ ║
-║                                                                ║
-╟─ Global ───────────────────────────────────────────────────────╢
-║  ❯ [■] Transparent Segments                                ON  ║
-║    Separator                               ‹ powerline-thin ›  ║
-║    Symbols                                       ‹ nerdfont ›  ║
-║    Border style                                   ‹ rounded ›  ║
-║    [■] Rainbow border on max thinking                      ON  ║
-║    [■] Animate rainbow border                              ON  ║
-║    Model routers                                 switchyard ›  ║
-║    [■] NVIDIA-green border when using model routers        ON  ║
-║    [■] Animate NVIDIA-green border                         ON  ║
-║    [ ] Embed status spinners                               OFF ║
-║    [■] Embed compaction progress                           ON  ║
-║                                                                ║
-╟─ Top Left Segment Group ───────────────────────────────────────╢
-║    [■] Pi symbol                                           ON  ║
-║    [■] Model                                               ON  ║
-║    [■] Routed model                                        ON  ║
-║    [ ] Provider                                            OFF ║
-║    [■] Thinking level                                      ON  ║
-║    [■] Path                                                ON  ║
-║    [■] Git                                                 ON  ║
-║    [■] PR                                                  ON  ║
-║                                                                ║
-╟─ Top Right Segment Group ──────────────────────────────────────╢
-║    [ ] Token rate                                          OFF ║
-║    [■] Session name                                        ON  ║
-║  … Bottom Right / Bottom Left groups — 10 more rows            ║
-║                                                                ║
-╟─ Feeds ────────────────────────────────────────────────────────╢
-║    1. type         my-extension/savings                        ║
-║    1. field        savedUsd                                    ║
-║    1. prefix       CS                                          ║
-║    1. format                                     ‹ currency ›  ║
-║    1. remove this feed                                         ║
-║    + add feed                                                  ║
-║                                                                ║
-║  ↑↓ move  ←→ cycle  ␣ toggle  ⏎ apply/edit  esc cancel         ║
-╚════════════════════════════════════════════════════════[ 1/37 ]╝
+▌
+▌ PI TOPPING STATUSLINE: SETTINGS
+▌
+▌ ╭─ Live editor preview · sample session ───────────────────────────────────────────────────────╮
+▌ │ ╭ π  claude-sonnet-4.5  high  ~/projects/pi  main +1 ~2  #42  statusline mockup ─────╮ │
+▌ │ │  Ask anything…                                                                           │ │
+▌ │ ╰ ↑ 3 more  ↑12.4K ↓3.1K $0.42  CH ▰▰▰▰ 92%  ▰▰▰▰▱▱▱▱  42% / 200K ─────────────────────╯ │
+▌ │                                                                                              │
+▌ ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+▌ ╭─ Sections ──────────╮ ╭─ Global ─────────────────────────────────────────────────────────────╮
+▌ │ ▸ Global            │ │ ▸ Transparent Segments                       on                      │
+▌ │   Top Left          │ │   Separator                                  powerline-thin          │
+▌ │   Top Right         │ │   Symbols                                    nerdfont                │
+▌ │   Bottom Right      │ │   Border style                               rounded                 │
+▌ │   Bottom Left       │ │   Rainbow border on max thinking             on                      │
+▌ │   Feeds             │ │   Animate rainbow border                     on                      │
+▌ │                     │ │   Model routers                              switchyard              │
+▌ │                     │ │   NVIDIA-green border when using model route…on                      │
+▌ │                     │ │   Animate NVIDIA-green border                on                      │
+▌ │                     │ │   Embed status spinners                      off                     │
+▌ │                     │ │ 1/11                                                                 │
+▌ │                     │ │                                                                      │
+▌ ╰─────────────────────╯ ╰──────────────────────────────────────────────────────────────────────╯
+▌
+▌ ┃ Changes update the sample preview. Feed data and editor activity are simulated.
+▌ ┃
+▌
+▌ ────────────────────────────────────────────────────────────────────────────────────────────────
+▌ Mockup · no files are written                                                 Apply     Cancel
+▌ ────────────────────────────────────────────────────────────────────────────────────────────────
+▌ ↑↓ move · ←→ cycle · space toggle · enter edit · tab focus · ctrl+s apply · esc back
+▌
 ```
+
+Tab moves between the sections, the settings and the buttons. On a setting, Space or ←→ change it;
+Enter edits a text row, opens the router editor, or runs an action such as **+ add feed**. Ctrl+S
+applies the dialog, and Esc returns to the sections; Esc there closes the dialog without saving.
 
 | Section | Settings |
 | --- | --- |
@@ -95,8 +87,7 @@ With **Rainbow border on max thinking** on (the default), cycling the thinking l
 replaces the border's fixed theme color with a rainbow: a full hue cycle distributed around the
 box perimeter. **Animate rainbow border** is also on by default, so the hues flow around the
 border (~14s per rotation), like Apple Intelligence's screen border. Turn animation off to keep
-the rainbow at a fixed color phase without its repaint timer; the settings preview uses a stable
-phase too. Any other thinking level keeps the normal theme border color. Disable animation over
+the rainbow at a fixed color phase without its repaint timer. Any other thinking level keeps the normal theme border color. Disable animation over
 slow SSH links or in terminals with expensive redraws while retaining the rainbow border.
 
 When the active model's provider is one of the **Model routers** and **NVIDIA-green border when
@@ -109,13 +100,13 @@ without its repaint timer.
 
 **Model routers** lists the providers that count — services that route requests to other providers'
 models. `switchyard` is built in and can't be edited or removed. To add one, turn on **Provider** in
-the Top Left Segment Group to see the id pi reports for the active model, then press ⏎ on
-**Model routers** to open its popup. **+ add router** adds an empty row above it; move up to that row,
-press ⏎, type a provider id, and press ⏎ again. Edit an existing `N. provider` row the same way, or
-press ⏎ on **remove this router** to delete it. Ids can't contain spaces or commas, can't repeat
-(ignoring case), and can't be `switchyard`; **Done** (⇥ to reach the buttons) refuses an invalid list
-and shows why. **Done** returns to the settings menu, and the list is saved when that menu is applied;
-**Cancel** or Esc discards the popup's edits. User-defined ids are stored as `"modelRouters":
+the Top Left Segment Group to see the id pi reports for the active model, then press Enter on
+**Model routers** to open the router editor. **+ add router** adds an empty row and moves to it;
+press Enter, type a provider id, and press Enter again. Edit an existing row the same way, or press
+Delete to remove the router under the cursor. Ids can't contain spaces or commas, can't repeat
+(ignoring case), and can't be `switchyard`; **Done** refuses an invalid list and shows why, and drops
+empty rows. **Done** returns to the settings, and the list is saved when the dialog is applied; Esc
+discards the editor's edits. User-defined ids are stored as `"modelRouters":
 ["openrouter"]`, with `switchyard` implied; invalid or repeated entries in a hand-edited file are
 dropped on load.
 
@@ -141,8 +132,7 @@ pi-topping. Pi-topping's loader slides its response model out the same way; else
 appears at once.
 
 A status too long for the bar is truncated. The working spinner keeps pi's bare cut, while the
-message-style spinners use an ellipsis. Focusing the embed row in the settings preview shows
-the longest compaction sample. Requires pi 0.85 or later. Toggling the setting reinstalls the
+message-style spinners use an ellipsis. Requires pi 0.85 or later. Toggling the setting reinstalls the
 editor through pi, so it applies immediately, even mid-response. Only the statusline's own
 editor opts in: when another extension owns the editor slot and is wrapped, pi keeps its
 standalone status row.
@@ -164,8 +154,7 @@ and later; earlier hosts keep the bar until the next prompt. The bottom bar does
 the setting is off, when Pi stats, Context bar, and Context
 stats are all off, or when the terminal is too narrow for the stand-ins. In every case pi's own
 compaction indicator still shows, in its own row or, with Embed status spinners on, in the top
-bar. While the setting is on, focusing its row in the settings preview shows the bottom bar
-mid-compaction.
+bar.
 
 ## Segments
 

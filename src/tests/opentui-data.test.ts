@@ -4,11 +4,9 @@ import { buildInitialValues } from "@underactive/pi-topping-primitives/menu";
 import { BUILTIN_MODEL_ROUTER } from "../model-routers.ts";
 import { buildSections } from "../settings-menu.ts";
 import { DEFAULT_FEEDS, FEED_FORMATS } from "../settings.ts";
-import { STATUSLINE_DIALOG_SIZE } from "../ui/dialog-fit.ts";
 import {
 	BUILTIN_ROUTER,
 	DEFAULT_VALUES,
-	DIALOG_WIDTH,
 	FEED_FORMATS as DIALOG_FEED_FORMATS,
 	groups,
 	SAMPLE_FEEDS,
@@ -48,9 +46,8 @@ test("generated cycle choices and feed formats match the settings model", () => 
 	assert.deepEqual(DIALOG_FEED_FORMATS, FEED_FORMATS);
 });
 
-test("mockup defaults, router identity and dialog size match the topping", () => {
+test("mockup defaults and router identity match the topping", () => {
 	assert.deepEqual(DEFAULT_VALUES, buildInitialValues({ sections }));
 	assert.deepEqual(SAMPLE_FEEDS, DEFAULT_FEEDS);
 	assert.equal(BUILTIN_ROUTER, BUILTIN_MODEL_ROUTER);
-	assert.equal(DIALOG_WIDTH, STATUSLINE_DIALOG_SIZE.columns);
 });
