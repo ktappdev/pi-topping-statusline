@@ -179,13 +179,13 @@ export function buildSections(settings: StatusLineSettings): MenuSection[] {
 			{
 				kind: "toggle",
 				id: "nvidiaGreenBorder",
-				label: "NVIDIA-green border when using model routers",
+				label: "Pi colors border when using model routers",
 				value: settings.nvidiaGreenBorder ?? true,
 			},
 			{
 				kind: "toggle",
 				id: "nvidiaGreenAnimation",
-				label: "Animate NVIDIA-green border",
+				label: "Animate Pi colors border",
 				value: settings.nvidiaGreenAnimation ?? true,
 			},
 			{
@@ -255,7 +255,7 @@ export function registerSettingsCommand(
 	onChange: () => void,
 ): void {
 	pi.registerCommand("topping-statusline-settings", {
-		description: "Configure transparent segments, statusline segments, separator, symbols, border style, feeds, rainbow border animation, the model routers and their NVIDIA-green border, the routed model, the embedded status spinners, and the embedded compaction progress",
+		description: "Configure transparent segments, statusline segments, separator, symbols, border style, feeds, rainbow border animation, the model routers and their Pi colors border, the routed model, the embedded status spinners, and the embedded compaction progress",
 		handler: async (_args, ctx: ExtensionCommandContext) => {
 			if (ctx.mode !== "tui") {
 				ctx.ui.notify("/topping-statusline-settings requires TUI mode", "error");

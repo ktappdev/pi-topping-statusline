@@ -42,7 +42,7 @@ import {
 import { buildStatusLine } from "./src/layout.js";
 import { isModelRouterProvider } from "./src/model-routers.js";
 import { RoutedModelTracker, withEmbeddedStatus } from "./src/routed-model.js";
-import { NvidiaGreenBorder } from "./src/nvidia-green.js";
+import { PiColorsBorder } from "./src/pi-colors.js";
 import { RAINBOW_DEG_PER_FRAME, RAINBOW_FRAME_MS, RainbowBorder, type BorderColorizer } from "./src/rainbow.js";
 import { registerSettingsCommand } from "./src/settings-menu.js";
 import { bottomRightSegments, COMPACTION_STAND_INS, createSettingsState, topLeftSegments } from "./src/settings.js";
@@ -126,17 +126,17 @@ export default function (pi: ExtensionAPI) {
 	// The active border colorizer is visible independently of whether its phase
 	// is animated. Stopping the timer preserves the current live phase.
 	const rainbow = new RainbowBorder();
-	const green = new NvidiaGreenBorder();
+	const piColors = new PiColorsBorder();
 	let borderTimer: ReturnType<typeof setInterval> | undefined;
 	const rainbowActive = (): boolean =>
 		state.effective.rainbowBorder && activeCtx !== undefined && pi.getThinkingLevel() === "max";
-	const greenActive = (): boolean =>
+	const piColorsActive = (): boolean =>
 		state.effective.nvidiaGreenBorder &&
 		activeCtx !== undefined &&
 		isModelRouterProvider(activeCtx.model?.provider, state.effective.modelRouters);
-	const borderColorizer = (): BorderColorizer | undefined => (greenActive() ? green : rainbowActive() ? rainbow : undefined);
+	const borderColorizer = (): BorderColorizer | undefined => (piColorsActive() ? piColors : rainbowActive() ? rainbow : undefined);
 	const borderAnimationActive = (): boolean => {
-		if (greenActive()) return state.effective.nvidiaGreenAnimation;
+		if (piColorsActive()) return state.effective.nvidiaGreenAnimation;
 		if (rainbowActive()) return state.effective.rainbowAnimation;
 		return false;
 	};

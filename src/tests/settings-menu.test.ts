@@ -73,7 +73,7 @@ function close(dialog: Component, key: string): void {
 const TO_MODEL_ROUTERS = [KEY.right, ...repeat(KEY.down, 6)];
 
 const OLD_GREEN_LABEL = ["NVIDIA-green when using", "Switchyard"].join(" ");
-const ANIMATION_LABEL = "Animate NVIDIA-green border";
+const ANIMATION_LABEL = "Animate Pi colors border";
 
 test("the settings command opens the generated dialog; adding a feed and applying saves it", () =>
 	withTempAgentDir(async () => {
@@ -135,7 +135,7 @@ test("escape resolves the command without applying the edited draft", () =>
 		assert.deepEqual(h.ui.notifications, []);
 	}));
 
-test("Model routers is immediately before the NVIDIA-green toggle and round-trips as user ids", () => {
+test("Model routers is immediately before the Pi colors toggle and round-trips as user ids", () => {
 	const global = buildSections({ modelRouters: ["acme"] })[0];
 	assert.ok(global);
 	const routerIndex = global.items.findIndex(item => item.id === "modelRouters");
@@ -145,7 +145,7 @@ test("Model routers is immediately before the NVIDIA-green toggle and round-trip
 	assert.equal(routerIndex + 1, greenIndex);
 	assert.deepEqual(router, { kind: "pick", id: "modelRouters", label: "Model routers", value: "switchyard, acme" });
 	assert.ok(green && green.kind === "toggle");
-	assert.equal(green.label, "NVIDIA-green border when using model routers");
+	assert.equal(green.label, "Pi colors border when using model routers");
 	assert.deepEqual(valuesToSettings({ modelRouters: "switchyard, acme" }).modelRouters, ["acme"]);
 });
 
@@ -157,7 +157,7 @@ test("the settings dialog labels the router list and keeps the animation row", (
 		const frame = screen(dialog);
 		const routerIndex = frame.search(/Model routers\s+switchyard/);
 		// The label column cuts the last letters; opentui-data.test.ts checks the whole label.
-		const greenIndex = frame.indexOf("NVIDIA-green border when using model route");
+		const greenIndex = frame.indexOf("Pi colors border when using model route");
 		assert.ok(routerIndex >= 0, "the router row shows switchyard as its value");
 		assert.ok(greenIndex > routerIndex, "the green toggle follows the router row");
 		assert.ok(!frame.includes(OLD_GREEN_LABEL), "the Switchyard-only green label is gone");
@@ -258,7 +258,7 @@ test("cancelling the router editor preserves the dialog's draft and applies noth
 		assert.match(frame, /▸ Model routers\s+switchyard\s/, "the row keeps its value");
 		assert.doesNotMatch(frame, /litellm/);
 		await press(dialog, KEY.down);
-		assert.match(screen(dialog), /▸ NVIDIA-green border/, "the dialog accepts input after the editor closes");
+		assert.match(screen(dialog), /▸ Pi colors border/, "the dialog accepts input after the editor closes");
 		await press(dialog, KEY.esc);
 		close(dialog, KEY.esc);
 		await run;

@@ -50,8 +50,8 @@ bottom rows. Settings persist to `~/.pi/agent/pi-topping-statusline/settings.jso
 ▌ │   Bottom Left       │ │   Rainbow border on max thinking             on                      │
 ▌ │   Feeds             │ │   Animate rainbow border                     on                      │
 ▌ │                     │ │   Model routers                              switchyard              │
-▌ │                     │ │   NVIDIA-green border when using model route…on                      │
-▌ │                     │ │   Animate NVIDIA-green border                on                      │
+▌ │                     │ │   Pi colors border when using model routers  on                      │
+▌ │                     │ │   Animate Pi colors border                   on                      │
 ▌ │                     │ │   Embed status spinners                      off                     │
 ▌ │                     │ │ 1/11                                                                 │
 ▌ │                     │ │                                                                      │
@@ -73,13 +73,13 @@ applies the dialog, and Esc returns to the sections; Esc there closes the dialog
 
 | Section | Settings |
 | --- | --- |
-| Global | Transparent Segments · Separator (`powerline` `powerline-thin` `slash` `pipe` `ascii`) · Symbols (`nerdfont` `unicode` `ascii` — stored in settings.json as `nerd`/`unicode`/`ascii`) · Border style (`rounded` `heavy` `double` `single`) · Rainbow border on max thinking · Animate rainbow border · Model routers (`switchyard` plus your own provider ids) · NVIDIA-green border when using model routers · Animate NVIDIA-green border · Embed status spinners · Embed compaction progress |
+| Global | Transparent Segments · Separator (`powerline` `powerline-thin` `slash` `pipe` `ascii`) · Symbols (`nerdfont` `unicode` `ascii` — stored in settings.json as `nerd`/`unicode`/`ascii`) · Border style (`rounded` `heavy` `double` `single`) · Rainbow border on max thinking · Animate rainbow border · Model routers (`switchyard` plus your own provider ids) · Pi colors border when using model routers · Animate Pi colors border · Embed status spinners · Embed compaction progress |
 | Top Left Segment Group | Pi symbol · Model · Routed model · Provider · Thinking level · Path · Git · PR |
 | Top Right Segment Group | Token rate · Session name |
 | Bottom Right Segment Group | Feeds · Token rate · Pi stats · Cache hit bar · CH bar segments (`3`–`10`) · Context bar · Context stats |
 | Bottom Left Segment Group | Scroll hint · Feeds · Token rate |
 | Feeds | One subscription per row: type · field · prefix · format, plus add/remove |
-| Defaults | Transparent on · Separator `powerline-thin` · Symbols `nerdfont` · Border style `rounded` · Rainbow border on · Animate rainbow border on · Model routers `switchyard` · Routed model on · NVIDIA-green border when using model routers on · Animate NVIDIA-green border on · Embed status spinners off · Embed compaction progress on · CH bar segments `4` |
+| Defaults | Transparent on · Separator `powerline-thin` · Symbols `nerdfont` · Border style `rounded` · Rainbow border on · Animate rainbow border on · Model routers `switchyard` · Routed model on · Pi colors border when using model routers on · Animate Pi colors border on · Embed status spinners off · Embed compaction progress on · CH bar segments `4` |
 
 **Cache hit bar** renders a logarithmic graph and its `CH` percentage as a separate bottom-right segment. **CH bar segments** sets its length, from 3 to 10 (default 4). Only a 0% hit rate leaves it empty; any hit fills the first cell, the second fills at 50% and the last at 99.2%, and the cells between are spaced evenly on a log scale of the miss rate, so every length keeps its resolution near 100%. At five segments the cells fill at above 0%, 50%, 87.5%, 96.9% and 99.2%, each quartering the remaining miss rate. The filled cells share one color picked from the hit rate at any length: red below 50%, orange below 87.5%, yellow below 96.9%, then a subdued green. When the Cache hit bar is enabled, the repeated `CH` field is removed from Pi stats; the configured separator sits between Pi stats, the cache-hit segment, and the context graph.
 
@@ -90,10 +90,11 @@ border (~14s per rotation), like Apple Intelligence's screen border. Turn animat
 the rainbow at a fixed color phase without its repaint timer. Any other thinking level keeps the normal theme border color. Disable animation over
 slow SSH links or in terminals with expensive redraws while retaining the rainbow border.
 
-When the active model's provider is one of the **Model routers** and **NVIDIA-green border when
-using model routers** is on (the default), the border uses an NVIDIA-green gradient from `#84c51a` to
-`#0b3d20`. Green takes precedence over the max-thinking rainbow and ignores thinking level; turn
-this setting off to restore the normal theme or rainbow border. **Animate NVIDIA-green border** (on
+When the active model's provider is one of the **Model routers** and **Pi colors border when
+using model routers** is on (the default), the border uses a 3-way gradient through the Pi logo's
+colors: salmon `#ee9285`, blue `#5199bc` and yellow `#f0bf65`, blending into one another and back
+around the box. Pi colors take precedence over the max-thinking rainbow and ignore thinking level; turn
+this setting off to restore the normal theme or rainbow border. **Animate Pi colors border** (on
 by default) sweeps the gradient around the box on the same ~14s cycle as the max-thinking rainbow,
 independently of **Animate rainbow border**; turn it off to keep the gradient at a fixed color phase
 without its repaint timer.

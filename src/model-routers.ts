@@ -1,4 +1,4 @@
-/** Model-router provider ids whose models get the NVIDIA-green border; switchyard is built in. */
+/** Model-router provider ids whose models get the Pi-colors border; switchyard is built in. */
 import { SWITCHYARD_PROVIDER } from "@underactive/pi-topping-primitives/color";
 import { sanitizedText } from "@underactive/pi-topping-primitives/text";
 

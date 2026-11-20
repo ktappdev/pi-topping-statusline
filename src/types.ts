@@ -81,9 +81,9 @@ export interface StatusLineSettings {
 	rainbowAnimation?: boolean;
 	/** Provider ids, besides the built-in switchyard, that count as model routers. */
 	modelRouters?: string[];
-	/** NVIDIA-green gradient border while the model provider is a model router. */
+	/** Pi-colors (salmon, blue, yellow) gradient border while the model provider is a model router. */
 	nvidiaGreenBorder?: boolean;
-	/** Animate the NVIDIA-green border when it is visible. */
+	/** Animate the Pi-colors border when it is visible. */
 	nvidiaGreenAnimation?: boolean;
 	/** Render pi's status spinners in the top bar instead of their own row. */
 	embedWorkingStatus?: boolean;

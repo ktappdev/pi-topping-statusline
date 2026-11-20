@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Replace the NVIDIA-green gradient border on routed models with a 3-way gradient through the Pi logo's colors (salmon `#ee9285`, blue `#5199bc`, yellow `#f0bf65`) that loops around the box
+- Rename the settings **NVIDIA-green border when using model routers** and **Animate NVIDIA-green border** to **Pi colors border when using model routers** and **Animate Pi colors border**. The settings keep their `nvidiaGreenBorder` and `nvidiaGreenAnimation` keys, so existing `settings.json` files load unchanged
+
 ### Added
 
 - Add a generated settings dialog for `/topping-statusline-settings`, opened at every terminal size. It is 100 columns by 32 rows and shrinks with the terminal down to 80 by 24: the preview drops its prompt line, the settings list and the router editor show fewer rows and scroll, and the key legend leaves out `↑↓ move`. A smaller terminal cuts the dialog. An open dialog follows a resize.

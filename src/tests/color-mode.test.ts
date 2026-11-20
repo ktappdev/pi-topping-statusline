@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { resetCapabilitiesCache, setCapabilities, setCapabilityOverrides } from "@earendil-works/pi-tui";
-import { NvidiaGreenBorder } from "../nvidia-green.ts";
+import { PiColorsBorder } from "../pi-colors.ts";
 import { RainbowBorder } from "../rainbow.ts";
 import { detectColorMode, hexToFgAnsi, theme } from "../theme.ts";
 
@@ -57,17 +57,17 @@ test("session-long border colorizers follow mode changes", () => {
 	try {
 		forceTrueColor(true);
 		const rainbow = new RainbowBorder(0);
-		const nvidia = new NvidiaGreenBorder(0);
+		const piColors = new PiColorsBorder(0);
 		assert.match(rainbow.colorChar("─", 0, 28), /^\x1b\[38;2;/);
-		assert.match(nvidia.colorChar("─", 0, 28), /^\x1b\[38;2;/);
+		assert.match(piColors.colorChar("─", 0, 28), /^\x1b\[38;2;/);
 
 		forceTrueColor(false);
 		assert.match(rainbow.colorChar("─", 0, 28), /^\x1b\[38;5;/);
-		assert.match(nvidia.colorChar("─", 0, 28), /^\x1b\[38;5;/);
+		assert.match(piColors.colorChar("─", 0, 28), /^\x1b\[38;5;/);
 
 		forceTrueColor(true);
 		assert.match(rainbow.colorChar("─", 0, 28), /^\x1b\[38;2;/);
-		assert.match(nvidia.colorChar("─", 0, 28), /^\x1b\[38;2;/);
+		assert.match(piColors.colorChar("─", 0, 28), /^\x1b\[38;2;/);
 	} finally {
 		resetCapabilities();
 	}
