@@ -65,7 +65,7 @@ export default function (pi: ExtensionAPI) {
 	let wrappedFactory: EditorFactory | undefined;
 	let ensureTimer: ReturnType<typeof setInterval> | undefined;
 	let patchedFooter: Component | undefined;
-	let footerRenderOriginal: ((width: number) => string[]) | undefined;
+	let footerRenderOriginal: ((width: number) => readonly string[]) | undefined;
 	let restoreFooterLayout: (() => void) | undefined;
 	// The CustomEditor this extension constructed itself (undefined when it wraps
 	// another extension's editor), and the host's status spinner captured from
@@ -169,10 +169,10 @@ export default function (pi: ExtensionAPI) {
 	const MIN_BOXED_WIDTH = 12;
 
 	const renderBoxed = (
-		innerRender: (width: number) => string[],
+		innerRender: (width: number) => readonly string[],
 		width: number,
 		editor: { borderColor?: (str: string) => string },
-	): string[] => {
+	): readonly string[] => {
 		const ctx = activeCtx;
 		if (!ctx || width < MIN_BOXED_WIDTH) {
 			return innerRender(width);
