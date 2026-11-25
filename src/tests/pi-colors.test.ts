@@ -28,7 +28,8 @@ test("the three Pi logo colors sit a third of the way apart around the loop", ()
 
 test("the gradient loops: the last stretch blends yellow back toward salmon", () => {
 	const border = new PiColorsBorder(0);
-	const nearEnd = border.colorChar("─", 299, 300);
+	// Midway through the yellow→salmon stretch: far enough from both stops to stay distinct after 256-color quantization.
+	const nearEnd = border.colorChar("─", 250, 300);
 	assert.notEqual(nearEnd, border.colorChar("─", 200, 300));
 	assert.notEqual(nearEnd, border.colorChar("─", 0, 300));
 });
