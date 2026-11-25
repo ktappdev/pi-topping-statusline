@@ -1,6 +1,6 @@
 {
 	"name": "@underactive/pi-topping-statusline",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"description": "oh-my-pi's powerline statusline as a pi extension with some customizations",
 	"keywords": [
 		"pi-package",
@@ -54,11 +54,11 @@
 		"@earendil-works/pi-tui": "1.6.0",
 		"@types/node": "^22.0.0",
 		"@types/react": "^19.3.0",
-		"@underactive/pi-topping-opentui-tools": "^0.14.1",
+		"@underactive/pi-topping-opentui-tools": "0.14.4",
 		"typescript": "^5.7.0"
 	},
 	"dependencies": {
-		"@underactive/pi-topping-opentui": "^0.14.1",
+		"@underactive/pi-topping-opentui": "0.14.4",
 		"@underactive/pi-topping-primitives": "0.13.0"
 	}
 }

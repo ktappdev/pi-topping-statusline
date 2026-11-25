@@ -7,10 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Replace the NVIDIA-green gradient border on routed models with a 3-way gradient through the Pi logo's colors (salmon `#ee9285`, blue `#5199bc`, yellow `#f0bf65`) that loops around the box
-- Rename the settings **NVIDIA-green border when using model routers** and **Animate NVIDIA-green border** to **Pi colors border when using model routers** and **Animate Pi colors border**. The settings keep their `nvidiaGreenBorder` and `nvidiaGreenAnimation` keys, so existing `settings.json` files load unchanged
+## [0.5.0]
 
 ### Added
 
@@ -18,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Replace the NVIDIA-green gradient border on routed models with a 3-way gradient through the Pi logo's colors (salmon `#ee9285`, blue `#5199bc`, yellow `#f0bf65`) that loops around the box
+- Rename the settings **NVIDIA-green border when using model routers** and **Animate NVIDIA-green border** to **Pi colors border when using model routers** and **Animate Pi colors border**. The settings keep their `nvidiaGreenBorder` and `nvidiaGreenAnimation` keys, so existing `settings.json` files load unchanged
 - Tested against pi 1.6.0
 - Bump `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` devDependencies to 1.6.0
 
