@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0]
+
 ### Added
 
 - `/topping-statusline-settings` can be used with the mouse in fullscreen mode. A click on a button, a section, a row or a pane does what the keys do there, and the wheel moves the list under the pointer. The keyboard works as before, regular mode has no mouse, and the dialog looks the same. This needs the mouse support of `@underactive/pi-topping-opentui` and `@underactive/pi-topping-opentui-tools`, so both dependencies are raised to `0.15.0`. A clean install of `0.14.4` did not typecheck, because the generated dialog imports `MouseEvent`, which that release does not export.
