@@ -6,5 +6,5 @@
   "dataModules": ["statusline/data"],
   "entries": [],
   "parity": "../pi-topping-mockups/parity",
-  "cases": ["statusline-settings", "statusline-settings-compact", "statusline-settings-mid"]
+  "cases": ["statusline-settings", "statusline-settings-compact", "statusline-settings-mid", "statusline-settings-mouse"]
 }
