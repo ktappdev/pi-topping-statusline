@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `/topping-statusline-settings` can be used with the mouse in fullscreen mode. A click on a button, a section, a row or a pane does what the keys do there, and the wheel moves the list under the pointer. The keyboard works as before, regular mode has no mouse, and the dialog looks the same. This needs the mouse support of `@underactive/pi-topping-opentui` and `@underactive/pi-topping-opentui-tools`, which is not published yet: both dependencies still name `0.14.4` and are to be raised when it is.
+- `/topping-statusline-settings` can be used with the mouse in fullscreen mode. A click on a button, a section, a row or a pane does what the keys do there, and the wheel moves the list under the pointer. The keyboard works as before, regular mode has no mouse, and the dialog looks the same. This needs the mouse support of `@underactive/pi-topping-opentui` and `@underactive/pi-topping-opentui-tools`, so both dependencies are raised to `0.15.0`. A clean install of `0.14.4` did not typecheck, because the generated dialog imports `MouseEvent`, which that release does not export.
+
+### Changed
+
+- Tested against pi 1.7.0
+- Bump `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` devDependencies to 1.7.0
 
 ## [0.5.0]
 
