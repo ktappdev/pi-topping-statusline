@@ -25,7 +25,7 @@ import {
 	type ExtensionAPI,
 	type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
-import type { Component, TUI } from "@earendil-works/pi-tui";
+import type { AutocompleteProvider, Component, TUI } from "@earendil-works/pi-tui";
 import { CHANNELS, emit } from "@underactive/pi-topping-primitives/contracts";
 import { makeBoxPainters, renderBoxRow, renderBoxRowIfVisible } from "./src/box.js";
 import { hostsCompactionProgress } from "./src/compaction-embed.js";
@@ -63,6 +63,10 @@ export default function (pi: ExtensionAPI) {
 	let activeCtx: ExtensionContext | undefined;
 	let ourFactory: EditorFactory | undefined;
 	let wrappedFactory: EditorFactory | undefined;
+	// pi-rust never hands custom editors its autocomplete provider, so capture it
+	// through a pass-through addAutocompleteProvider. Pi overrides it with the full chain.
+	let hostAutocomplete: AutocompleteProvider | undefined;
+	let wrappedEditor: ReturnType<EditorFactory> | undefined;
 	let ensureTimer: ReturnType<typeof setInterval> | undefined;
 	let patchedFooter: Component | undefined;
 	let footerRenderOriginal: ((width: number) => readonly string[]) | undefined;
@@ -307,6 +311,8 @@ export default function (pi: ExtensionAPI) {
 				editor = own;
 			}
 			announceEmbed(hostsWorkingStatus(activeEditor));
+			if (hostAutocomplete) editor.setAutocompleteProvider?.(hostAutocomplete);
+			wrappedEditor = editor;
 			// A fresh editor retries the boxed path.
 			boxRenderFailed = false;
 			const innerRender = editor.render.bind(editor);
@@ -406,6 +412,11 @@ export default function (pi: ExtensionAPI) {
 		if (!ctx.hasUI || ctx.mode !== "tui") return;
 		activeCtx = ctx;
 		builder.attach(ctx);
+		ctx.ui.addAutocompleteProvider(current => {
+			hostAutocomplete = current;
+			wrappedEditor?.setAutocompleteProvider?.(current);
+			return current;
+		});
 		rateMonitor.enable();
 		routedModelTracker.enable();
 		routedModelTracker.seed(ctx.sessionManager);
@@ -450,6 +461,8 @@ export default function (pi: ExtensionAPI) {
 		ourFactory = undefined;
 		wrappedFactory = undefined;
 		activeEditor = undefined;
+		wrappedEditor = undefined;
+		hostAutocomplete = undefined;
 		embeddedWorkingStatus = undefined;
 		embeddedStatusKind = undefined;
 		announceEmbed(false);
