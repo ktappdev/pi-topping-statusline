@@ -377,11 +377,8 @@ export default function (pi: ExtensionAPI) {
 		const tui = activeTui;
 		if (!tui) return;
 		if (!patchedFooter) {
-			let footer: Component | undefined;
-			for (const child of tui.children) {
-				footer = findFooter(child);
-				if (footer) break;
-			}
+			// pi-rust's TUI exposes no children array; findFooter tolerates that.
+			const footer = findFooter(tui);
 			if (!footer) return;
 			const orig = footer.render.bind(footer);
 			footerRenderOriginal = orig;
